@@ -2,7 +2,7 @@
 title: "Getting started with Claude on Alliance clusters"
 url: "https://docs.alliancecan.ca/wiki/Getting_started_with_Claude_on_Alliance_clusters"
 category: "Getting Started"
-last_modified: "2026-09-05T00:06:24Z"
+last_modified: "2026-11-23T16:09:07Z"
 page_id: 34831
 display_title: "Getting started with Claude on Alliance clusters"
 ---
@@ -22,6 +22,7 @@ Before using Claude on a cluster:
 * use SLURM for computational workloads;
 * verify the data policy applicable to the project;
 * verify that the required network connectivity is available;
+* if Claude should query your own SciNet jobs, allocations, quotas, or files, plan to connect it to the SciNet MCP servers;
 * maintain human oversight of proposed commands and modifications.
 
 For interactive use on the cluster, a SLURM allocation is the preferred technical architecture when local policies and connectivity allow it.
@@ -35,7 +36,7 @@ claude --version
 
 === Native installation ===
 
-Anthropic documentation recommends native installation on Linux. In an environment where external downloads are permitted:
+Anthropic documentation recommends native installation on Linux . In an environment where external downloads are permitted:
 
 curl -fsSL https://claude.ai/install.sh | bash
 
@@ -46,13 +47,6 @@ claude --version
 claude doctor
 
 Check locally: outbound network and software installation policies may differ between systems. Do not use sudo to bypass permissions on a shared cluster.
-
-=== Installation with npm ===
-
-Installation with npm is also possible. First verify the available versions:
-
-node --version
-npm --version
 
 Then install the package in an appropriate user-space location:
 
@@ -78,13 +72,53 @@ On first launch:
 
 claude
 
+Claude Code can be used with your Claude subscription or billed based on API usage through your Console account.
+
+Select login method:
+# Claude account with subscription · Pro, Max, Team, or Enterprise
+# Anthropic Console account · API usage billing
+# 3rd-party platform · Amazon Bedrock, Microsoft Foundry, or Vertex AI
 the client normally opens the appropriate sign-in flow.
 
 Claude Code also requires network connectivity to the configured service. The executable may therefore work in one environment while the session fails in another if outbound network rules differ.
 
-Secrets: never place an API key, password, private SSH key, or MFA code in a shared file, SLURM script, Git repository, or support ticket.
+The easiest login method on clusters: Select option 2, Anthropic Console account, and sign in with your Console account. This option uses usage-based API billing.
+After signing in through your browser, you may be prompted to copy a temporary authorization code and paste it into the terminal to complete authentication. Once authentication succeeds, Claude Code is ready to use. Start with a simple prompt about your current folder, such as: “Describe the files and subdirectories in this folder.”
 
-== Interactive execution with SLURM ==
+== Starter prompts ==
+
+The following examples can be used for controlled tests.
+
+=== Understand the project ===
+
+Read the project and explain:
+1. the directory structure;
+2. the main entry points;
+3. the dependencies;
+4. how the program is expected to run.
+Do not modify files.
+
+=== Create a SLURM script ===
+
+Review this program and propose a Slurm script for an Alliance cluster.
+Explain every #SBATCH directive before creating the file.
+Do not submit the job.
+
+=== Analyze logs ===
+
+Read the most recent Slurm output and error files.
+Identify the likely cause of failure.
+Propose diagnostic steps before proposing modifications.
+Do not modify files.
+
+=== HPC review ===
+
+Review this workflow for HPC best practices.
+Check CPU, memory, GPU, walltime, filesystem usage and Slurm directives.
+Explain any issue you find.
+Do not change files and do not submit jobs.
+
+== Run Claude in an interactive execution with SLURM (Optional) ==
 
 First request an allocation:
 
@@ -113,7 +147,7 @@ Exit Claude and the allocation when they are no longer needed. Check active jobs
 
 squeue -u "$USER"
 
-== Example test on Narval ==
+== Example test on a cluster ==
 
 The following example illustrates a controlled test. It can be adapted to another cluster.
 
@@ -250,11 +284,11 @@ If standard SSH works but the application integration does not present the Duo c
 
 An SSH public key and Duo MFA correspond to distinct authentication steps. Duo should not be bypassed.
 
-== Calcul Québec automation nodes ==
+== Automation nodes ==
 
-Calcul Québec has indicated that its automation nodes are intended for deterministic platforms fully controlled by the user. Claude, as an AI agent, does not meet this definition.
+Automation nodes are intended for deterministic platforms fully controlled by the user. Claude, as an AI agent, does not meet this definition.
 
-Claude should therefore not be requested as a persistent service on a Calcul Québec automation node.
+Claude should therefore not be requested as a persistent service on an automation node.
 
 Preferred options are:
 
@@ -270,39 +304,6 @@ Claude works in one environment but not another	claude --version, claude doctor,
 Authentication fails                           	claude doctor                                                                   	Check the authentication method; never publish tokens.
 Standard SSH works but Claude Science fails    	ssh -v from the same environment                                                	Check how the application handles the interactive session, terminal, and MFA challenge.
 A generated job requests too many resources    	Review the #SBATCH directives                                                   	Adjust resources before sbatch and validate the program's requirements.
-
-== Starter prompts ==
-
-The following examples can be used for controlled tests.
-
-=== Understand the project ===
-
-Read the project and explain:
-1. the directory structure;
-2. the main entry points;
-3. the dependencies;
-4. how the program is expected to run.
-Do not modify files.
-
-=== Create a SLURM script ===
-
-Review this program and propose a Slurm script for an Alliance cluster.
-Explain every #SBATCH directive before creating the file.
-Do not submit the job.
-
-=== Analyze logs ===
-
-Read the most recent Slurm output and error files.
-Identify the likely cause of failure.
-Propose diagnostic steps before proposing modifications.
-Do not modify files.
-
-=== HPC review ===
-
-Review this workflow for HPC best practices.
-Check CPU, memory, GPU, walltime, filesystem usage and Slurm directives.
-Explain any issue you find.
-Do not change files and do not submit jobs.
 
 == Frequently asked questions ==
 

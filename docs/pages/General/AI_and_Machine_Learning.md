@@ -2,7 +2,7 @@
 title: "AI and Machine Learning/en"
 url: "https://docs.alliancecan.ca/wiki/AI_and_Machine_Learning/en"
 category: "General"
-last_modified: "2026-02-27T12:53:02Z"
+last_modified: "2026-11-24T18:24:53Z"
 page_id: 11862
 display_title: "AI and Machine Learning"
 ---
@@ -10,6 +10,10 @@ display_title: "AI and Machine Learning"
 To get the most out of our clusters for machine learning applications, special care must be taken. A cluster is a complicated beast that is very different from your local machine that you use for prototyping. Notably, a cluster uses a distributed filesystem, linking many storage devices seamlessly. Accessing a file on /project may feel the same as accessing one from the current node, but under the hood, these two IO operations have very different performance implications. In short, you need to choose wisely where to put your data.
 
 The sections below list links relevant to AI practitioners, and good practices to be observed on our clusters.
+
+== Services and assistants ==
+
+For an overview of the AI services available to Alliance users, see AI inference services.
 
 == Tutorials ==
 
@@ -38,7 +42,6 @@ Please refer to the page of your machine learning package of choice for useful i
 * Keras
 * Torch
 * SpaCy
-* XGBoost
 * Scikit-Learn
 * SnapML
 

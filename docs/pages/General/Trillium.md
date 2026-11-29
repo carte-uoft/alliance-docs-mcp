@@ -2,7 +2,7 @@
 title: "Trillium/en"
 url: "https://docs.alliancecan.ca/wiki/Trillium/en"
 category: "General"
-last_modified: "2026-10-02T13:54:06Z"
+last_modified: "2026-11-23T21:13:19Z"
 page_id: 26932
 display_title: "Trillium"
 ---
@@ -142,3 +142,7 @@ terminal and job submissions.
 * The resources in the GPU subcluster are scheduled by whole GPU (no "MIG"), or by whole node.
 
 * For other scheduling specifics, please see the Trillium Quickstart.
+
+= References =
+
+For quick questions about your Trillium jobs, quotas, storage, software, or documentation, the SciNet Chatbot can look up your own records and search the SciNet and Alliance documentation. It is read-only: it cannot submit or change jobs.

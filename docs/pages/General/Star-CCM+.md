@@ -1,9 +1,9 @@
 ---
-title: "Star-CCM+"
-url: "https://docs.alliancecan.ca/wiki/Star-CCM%2B"
+title: "Star-CCM+/en"
+url: "https://docs.alliancecan.ca/wiki/Star-CCM%2B/en"
 category: "General"
-last_modified: "2026-06-29T17:45:20Z"
-page_id: 4355
+last_modified: "2026-11-17T20:58:14Z"
+page_id: 5428
 display_title: "Star-CCM+"
 ---
 
@@ -102,7 +102,7 @@ To run starccm+ in graphical mode it is recommended to use an  OnDemand or Jupyt
 2. Open a new terminal window in your desktop and run one of:
 : STAR-CCM+ 18.04.008 (or newer versions)
 :: module load StdEnv/2023  (default)
-:: module load starccm-mixed/21.02.008 **OR** starccm/21.02.008-R8
+:: module load starccm-mixed/21.04.009 **OR** starccm/21.04.009-R8
 :: starccm+ -rr server   (Process Options="Serial")
 :: starccm+ -rr server -np 2 -mpi openmpi40   (Process Options="Parallel on Local Host")
 : STAR-CCM+ 15.04.010 → 17.06.008 (version range)
@@ -110,6 +110,7 @@ To run starccm+ in graphical mode it is recommended to use an  OnDemand or Jupyt
 :: module load starccm-mixed/17.06.008 **OR** starccm/17.06.008-R8
 :: starccm+    (Process Options="Serial")
 :: starccm+ -np 2   (Process Options="Parallel on Local Host")
+
 == JupyterLab ==
 1. Start a JupyterHub desktop session by clicking one of the following JupyterHub links :
  FIR: https://jupyterhub.fir.alliancecan.ca

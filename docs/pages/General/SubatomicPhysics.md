@@ -2,14 +2,12 @@
 title: "SubatomicPhysics/en"
 url: "https://docs.alliancecan.ca/wiki/SubatomicPhysics/en"
 category: "General"
-last_modified: "2021-07-27T21:02:01Z"
+last_modified: "2026-11-17T20:58:48Z"
 page_id: 13580
 display_title: "SubatomicPhysics"
 ---
 
 == Subatomic and High Energy Physics Software ==
-
-This page is maintained by the Compute Canada Subatomic Physics National Team and was last updated July 2021.
 
 There is a reference page for the Astronomy and High Energy Physics Interactive Analysis Facility.
 
@@ -56,10 +54,6 @@ As of this writing there are two main repositories for container images that we 
 
 == Invoking Singularity Image ==
 
-The singularity executable is provided on Compute Canada sites in slight variants as this is run in a setuid environment by default so is installed outside of the usual Compute Canada CVMFS stack.  There are various versions available on each site and defaults may be changed, so best to invoke the necessary version (as of this writing 2.6.1, 3.2.0 and 3.3.0 are the most likely candidates).
-
-   cedar - /opt/software/singularity-x.x.x
-   graham - /opt/software/singularity-x.x.x
-   niagara - module load singularity; /opt/singularity/2
+On Trillium, containers are run with Apptainer. The apptainer command is available, and /usr/bin/singularity is a symbolic link to it.
 
 Invoking a container from a CVMFS repository can be either done directly as the image will be cached or the image can be pulled and stored in your local area which may give some performance benefits, depending on the system.

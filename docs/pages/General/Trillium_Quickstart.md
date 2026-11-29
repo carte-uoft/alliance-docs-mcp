@@ -2,7 +2,7 @@
 title: "Trillium Quickstart/en"
 url: "https://docs.alliancecan.ca/wiki/Trillium_Quickstart/en"
 category: "General"
-last_modified: "2026-05-07T20:02:06Z"
+last_modified: "2026-11-25T19:02:45Z"
 page_id: 29436
 display_title: "Trillium Quickstart"
 ---
@@ -39,6 +39,8 @@ Trillium is a large parallel cluster built by Lenovo Canada and hosted by SciNet
 You need an active CCDB account from the Digital Research Alliance of Canada.  With that, you can then request access to Trillium on the Access Systems page on the CCDB site. After clicking the "I request access" button, it usually takes about an hour for your account to be actually created and available on Trillium.
 
 Please read this present document carefully.  The Frequently Asked Questions is also a useful resource.  If at any time you require assistance, or if something is unclear, please do not hesitate to contact us.
+
+If you have a question that is not answered here, the SciNet Chatbot can look up your own jobs, quotas, and storage and search the documentation. It is read-only; see SciNet Chatbot for details.
 
 == Logging in ==
 
@@ -172,14 +174,18 @@ Before submitting your job to the cluster, it's important to test your code to e
 
 $ debugjob
 
-When run from a CPU login node, this command gives you an interactive shell on a CPU compute session for 1-hour. When running the debugjob command from the GPU login node, you get an interactive session with 1 GPU on a (shared) GPU compute node for two hours.  A few variations of this command that you can use to request more resources for an interactive session, are given in the next table. Note that the more resources you request, the shorter the allowed walltime is (this helps makes sure that interactive session almost always start right away).
+When run from a CPU login node, this command gives you an interactive shell on a CPU compute session for 1-hour. When running the debugjob command from the GPU login node, you get an interactive session with 1 GPU on a (shared) GPU compute node for one hour.  A few variations of this command that you can use to request more resources for an interactive session, are given in the next table. Note that the more resources you request, the shorter the allowed walltime is (this helps makes sure that interactive session almost always start right away).
 
-Command                	Subcluster	Number of nodes	Number of CPU cores	Number of GPUs	Memory  	Walltime limit
-debugjob               	CPU       	1              	192                	0             	755GiB  	60 minutes
-debugjob 2             	CPU       	2              	384                	0             	2x755GiB	30 minutes
-debugjobdebugjob -g 1  	GPU       	1/4            	24                 	1             	188GiB  	120 minutes
-debugjob 1debugjob -g 4	GPU       	1              	96                 	4             	755GiB  	30 minutes
-debugjob 2debugjob -g 8	GPU       	2              	192                	8             	2x755GiB	15 minutes
+Command                        	Subcluster	Number of nodes	Number of CPU cores	Number of GPUs	Memory  	Walltime limit
+debugjob                       	CPU       	1              	192                	0             	755GiB  	60 minutes
+debugjob 2                     	CPU       	2              	384                	0             	2x755GiB	30 minutes
+debugjob -g 1same as debugjob  	GPU       	1/4            	24                 	1             	188GiB  	60 minutes
+debugjob -g 4same as debugjob 1	GPU       	1              	96                 	4             	755GiB  	30 minutes
+debugjob -g 8same as debugjob 2	GPU       	2              	192                	8             	2x755GiB	15 minutes
+
+Note that `debugjob 1 -g 4` as a single command is **not** valid: `-g` is only
+consumed by the wrapper when it is the first argument, and `salloc`'s short GPU
+option is `-G`, not `-g`. Either alternative alone works.
 
 The shell environment in a debugjob will be similar to the environment you get when you have just logged in: only standard modules loaded, no internet access, no write access to the home and project file systems, and no job submissions. By the way, if you want the session to inherit the modules that you had loaded before issuing the debugjob command, you can add "--export=ALL" as the first option to debugjob.
 
@@ -488,6 +494,11 @@ squeue --start -j JOBID gives a rough estimate of when a pending job is expected
 scancel JOBID cancels a job you submitted.
 
 jobperf JOBID gives a live snapshot of the CPU and memory usage of your job while it is running.
+
+While your job is running, you can ssh into the node or nodes it has been
+allocated and run commands such as top or free to
+inspect memory and CPU use directly.  The node names are listed by
+squeue -j JOBID or scontrol show job JOBID.
 
 sacct shows information about your past jobs, including start time, run time, node usage, and exit status.
 

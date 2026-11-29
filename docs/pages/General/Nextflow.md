@@ -2,7 +2,7 @@
 title: "Nextflow/en"
 url: "https://docs.alliancecan.ca/wiki/Nextflow/en"
 category: "General"
-last_modified: "2025-11-24T22:04:01Z"
+last_modified: "2026-11-23T16:55:02Z"
 page_id: 22694
 display_title: "Nextflow"
 ---
@@ -33,8 +33,7 @@ Set the $SLURM_ACCOUNT environment variable to an account name you can use.  It 
 
 export SLURM_ACCOUNT=def-pname
 
-This configuration contains profiles for Fir, Narval, Nibi, Rorqual, and Trillium. If you use this configuration file at Fir you must load the profile using the -profile fir flag to the nextflow command.
-At other sites the appropriate profile is automatically selected based on the host name. It ensures that there are no more than 100 jobs in the Slurm queue and that no more than 60 jobs are submitted per minute. It contains cluster-specific information that Nextflow needs, for example that Rorqual machines have 192 cores and 750 GB of RAM with a maximum time limit of one week (168 hours).
+This configuration contains profiles for Fir, Narval, Nibi, Rorqual, and Trillium. The appropriate cluster configuration is automatically selected based on the $CC_CLUSTER environment variable. It ensures that there are no more than 100 jobs in the Slurm queue and that no more than 60 jobs are submitted per minute. It contains cluster-specific information that Nextflow needs, for example that Rorqual machines have 192 cores and 750 GB of RAM with a maximum time limit of one week (168 hours).
 
 We discourage you from running nf-core pipelines or any other generic Nextflow pipeline on Trillium. We recommend running a pipeline on Trillium only if it was designed specifically for Trillium.
 
@@ -53,12 +52,20 @@ python -m venv nf-core-env
 source nf-core-env/bin/activate
 python -m pip install nf_core==2.13
 
+module load StdEnv/2026
+module load python/3.15.2
+module load rust
+module load postgresql
+python -m venv nf-core-env
+source nf-core-env/bin/activate
+python -m pip install nf_core==4.2.2
+
 We use pip to install a Python package to help with the setup. The nf-core tools can be slow to install; this step may take several minutes.
 
 ==== Step 3. Download the container images and the pipeline ====
 Set the name of the pipeline to be tested, and load Nextflow and the container utility Apptainer.
 Nextflow integrates well with Apptainer.
-As noted above, we are using hte rna-seq pipeline as an example.
+As noted above, we are using the rna-seq pipeline as an example.
 
 export NFCORE_PL=rnaseq
 export PL_VERSION=3.21.0
@@ -82,7 +89,11 @@ Run the following command to download the rnaseq pipeline and container images.
 
 cd ~/scratch
 mkdir -p nf-test && cd nf-test
-nf-core download --container-cache-utilisation amend --container-system singularity --compress none -r ${PL_VERSION}  -p 6  ${NFCORE_PL}
+nf-core download --container-cache-utilisation amend --container-system singularity --compress none -l docker.io -r ${PL_VERSION}  -p 6  ${NFCORE_PL}
+
+If you encounter an error such as manifest is not defined when using Nextflow 26.04 or later, try enabling the legacy syntax parser before running the download command:
+
+export NXF_SYNTAX_PARSER=v1
 
 Type "Y" when you see Include the nf-core's default institutional configuration files into the download? (Y/n)
 
@@ -135,7 +146,6 @@ Adapt the script to use the correct:
 * pipeline (NFCORE_PL) and version (PL_VERSION, FD_VERSION)
 * Apptainer cache path (NXF_SINGULARITY_CACHEDIR)
 * Slurm account (SLURM_ACCOUNT)
-* cluster (-profile ...,fir)
 * paths for --input and --output
 
 #!/bin/bash
@@ -154,7 +164,7 @@ export NXF_SINGULARITY_CACHEDIR=/project//NXF_SINGULARITY_CACHEDIR
 export SLURM_ACCOUNT=def-pname
 
 nextflow run nf-core-${NFCORE_PL}_${PL_VERSION}/${FD_VERSION}/ \
- -profile test,singularity,fir \
+ -profile test,singularity \
  --input ~/scratch/nf-test/input/samplesheet.csv --outdir ~/scratch/nf-test/output
 
 Save the job script in ~/scratch/nf-test/nextflow_test.sh,

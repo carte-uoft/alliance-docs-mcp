@@ -2,10 +2,12 @@
 title: "Using AI Agents"
 url: "https://docs.alliancecan.ca/wiki/Using_AI_Agents"
 category: "General"
-last_modified: "2026-09-04T23:51:09Z"
+last_modified: "2026-11-23T15:53:08Z"
 page_id: 34829
 display_title: "Using AI Agents"
 ---
+
+[in the context of multifactor authentication]
 
 Artificial intelligence (AI) agents can help read and explain code, modify files, run commands, prepare job submission scripts, analyze logs, and support debugging. On a shared computing infrastructure, however, their use requires a clear distinction between the agent process, the compute resources, and the model service being used.
 
@@ -31,7 +33,7 @@ Local workstation or virtual machine         	Often the simplest option for host
 Login node                                   	Limit use to very lightweight operations.                                              	Prolonged use or computationally expensive agent activity is not appropriate on a login node.
 Compute node within an interactive allocation	Suitable for development, small tests, validation, and interactive debugging.          	Use remains subject to local policies and the network connectivity available from compute nodes.
 SLURM batch job                              	Standard method for reproducible, long-running, or computationally expensive workloads.	The agent may help prepare or analyze the job, but computation is managed by SLURM.
-Automation node                              	Depends on the site.                                                                   	At Calcul Québec, these nodes are intended for deterministic platforms fully controlled by the user; an AI agent does not meet this definition.
+Automation node                              	Not recommended                                                                        	These nodes are intended for deterministic platforms fully controlled by the user; an AI agent does not meet this definition. (see Automation in the context of multifactor authentication)
 
 == Using AI agents with SLURM ==
 
@@ -125,7 +127,7 @@ Never attach a private key, password, MFA code, or API token to a support ticket
 
 Rules for automation nodes may vary by site.
 
-At Calcul Québec, the communicated position is that these nodes must be used by deterministic platforms fully controlled by the user. An AI agent is not considered to meet this definition. A persistent deployment of an agent on this type of node is therefore not appropriate at Calcul Québec.
+The communicated position is that these nodes must be used by deterministic platforms fully controlled by the user. An AI agent is not considered to meet this definition. A persistent deployment of an agent on this type of node is therefore not appropriate at Calcul Québec.
 
 Preferred architectures are instead:
 
@@ -166,4 +168,5 @@ When reporting an issue related to an AI agent, provide, where possible:
 * Multifactor authentication
 * Automation in the context of multifactor authentication
 * SSH
+* SciNet MCP servers
 * Getting started with Claude on Alliance clusters

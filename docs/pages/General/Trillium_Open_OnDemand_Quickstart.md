@@ -2,7 +2,7 @@
 title: "Trillium Open OnDemand Quickstart/en"
 url: "https://docs.alliancecan.ca/wiki/Trillium_Open_OnDemand_Quickstart/en"
 category: "General"
-last_modified: "2026-09-17T20:00:55Z"
+last_modified: "2026-11-17T20:58:02Z"
 page_id: 32168
 display_title: "Trillium Open OnDemand Quickstart"
 ---
@@ -107,7 +107,9 @@ When you start a JupyterLab session, you should now see your virtual environment
 
 ==VS Code Extensions==
 
-VS Code comes with ~40 default extensions.  If you want to install your own extensions follow these steps:
+VS Code comes with ~40 default extensions.  Installing additional extensions is supported as well.
+
+For earlier versions of the code-server from before November 2026, if you wanted to install your own extensions, you needed to follow these steps:
 
 * From a terminal, create symbolic links to the centrally installed code-server extensions in your HOME directory:
 

@@ -1,6 +1,6 @@
 {
-  "last_updated": "2026-11-22T13:45:10.920320+00:00",
-  "total_pages": 482,
+  "last_updated": "2026-11-29T14:43:10.748961+00:00",
+  "total_pages": 486,
   "pages": [
     {
       "page_id": 10049,
@@ -34,7 +34,7 @@
       "title": "AI and Machine Learning/en",
       "url": "https://docs.alliancecan.ca/wiki/AI_and_Machine_Learning/en",
       "category": "General",
-      "last_modified": "2026-02-27T12:53:02Z",
+      "last_modified": "2026-11-24T18:24:53Z",
       "file_path": "docs/pages/General/AI_and_Machine_Learning.md",
       "slug": "AI_and_Machine_Learning"
     },
@@ -1330,7 +1330,7 @@
       "title": "Getting started/en",
       "url": "https://docs.alliancecan.ca/wiki/Getting_started/en",
       "category": "Getting Started",
-      "last_modified": "2026-09-17T20:34:25Z",
+      "last_modified": "2026-11-18T17:03:51Z",
       "file_path": "docs/pages/Getting Started/Getting_started.md",
       "slug": "Getting_started"
     },
@@ -1960,7 +1960,7 @@
       "title": "Modules avx2",
       "url": "https://docs.alliancecan.ca/wiki/Modules_avx2",
       "category": "General",
-      "last_modified": "2026-11-20T22:36:39Z",
+      "last_modified": "2026-11-27T21:57:56Z",
       "file_path": "docs/pages/General/Modules_avx2.md",
       "slug": "Modules_avx2"
     },
@@ -1969,7 +1969,7 @@
       "title": "Modules avx512",
       "url": "https://docs.alliancecan.ca/wiki/Modules_avx512",
       "category": "General",
-      "last_modified": "2026-11-20T22:36:34Z",
+      "last_modified": "2026-11-27T21:57:49Z",
       "file_path": "docs/pages/General/Modules_avx512.md",
       "slug": "Modules_avx512"
     },
@@ -2155,10 +2155,10 @@
     },
     {
       "page_id": 22694,
-      "title": "Nextflow",
+      "title": "Nextflow/en",
       "url": "https://docs.alliancecan.ca/wiki/Nextflow/en",
       "category": "General",
-      "last_modified": "2025-11-24T22:04:01Z",
+      "last_modified": "2026-11-23T16:55:02Z",
       "file_path": "docs/pages/General/Nextflow.md",
       "slug": "Nextflow"
     },
@@ -3022,7 +3022,7 @@
       "title": "Star-CCM+/en",
       "url": "https://docs.alliancecan.ca/wiki/Star-CCM%2B/en",
       "category": "General",
-      "last_modified": "2026-02-26T07:20:37Z",
+      "last_modified": "2026-11-17T20:58:14Z",
       "file_path": "docs/pages/General/Star-CCM+.md",
       "slug": "Star-CCM+"
     },
@@ -3055,10 +3055,10 @@
     },
     {
       "page_id": 13580,
-      "title": "SubatomicPhysics",
+      "title": "SubatomicPhysics/en",
       "url": "https://docs.alliancecan.ca/wiki/SubatomicPhysics/en",
       "category": "General",
-      "last_modified": "2021-07-27T21:02:01Z",
+      "last_modified": "2026-11-17T20:58:48Z",
       "file_path": "docs/pages/General/SubatomicPhysics.md",
       "slug": "SubatomicPhysics"
     },
@@ -3265,7 +3265,7 @@
       "title": "Trillium/en",
       "url": "https://docs.alliancecan.ca/wiki/Trillium/en",
       "category": "General",
-      "last_modified": "2026-10-02T13:54:06Z",
+      "last_modified": "2026-11-23T21:13:19Z",
       "file_path": "docs/pages/General/Trillium.md",
       "slug": "Trillium"
     },
@@ -3274,7 +3274,7 @@
       "title": "Trillium Quickstart/en",
       "url": "https://docs.alliancecan.ca/wiki/Trillium_Quickstart/en",
       "category": "General",
-      "last_modified": "2026-05-07T20:02:06Z",
+      "last_modified": "2026-11-25T19:02:45Z",
       "file_path": "docs/pages/General/Trillium_Quickstart.md",
       "slug": "Trillium_Quickstart"
     },
@@ -3850,7 +3850,7 @@
       "title": "Trillium Open OnDemand Quickstart/en",
       "url": "https://docs.alliancecan.ca/wiki/Trillium_Open_OnDemand_Quickstart/en",
       "category": "General",
-      "last_modified": "2026-09-17T20:00:55Z",
+      "last_modified": "2026-11-17T20:58:02Z",
       "file_path": "docs/pages/General/Trillium_Open_OnDemand_Quickstart.md",
       "slug": "Trillium_Open_OnDemand_Quickstart"
     },
@@ -4228,7 +4228,7 @@
       "title": "Getting started with Claude on Alliance clusters",
       "url": "https://docs.alliancecan.ca/wiki/Getting_started_with_Claude_on_Alliance_clusters",
       "category": "Getting Started",
-      "last_modified": "2026-09-05T00:06:24Z",
+      "last_modified": "2026-11-23T16:09:07Z",
       "file_path": "docs/pages/Getting Started/Getting_started_with_Claude_on_Alliance_clusters.md",
       "slug": "Getting_started_with_Claude_on_Alliance_clusters"
     },
@@ -4246,7 +4246,7 @@
       "title": "Using AI Agents",
       "url": "https://docs.alliancecan.ca/wiki/Using_AI_Agents",
       "category": "General",
-      "last_modified": "2026-09-04T23:51:09Z",
+      "last_modified": "2026-11-23T15:53:08Z",
       "file_path": "docs/pages/General/Using_AI_Agents.md",
       "slug": "Using_AI_Agents"
     },
@@ -4339,6 +4339,42 @@
       "last_modified": "2026-11-09T20:12:50Z",
       "file_path": "docs/pages/General/Killarney.md",
       "slug": "Killarney"
+    },
+    {
+      "page_id": 35190,
+      "title": "Accessing the PAICE clusters/en",
+      "url": "https://docs.alliancecan.ca/wiki/Accessing_the_PAICE_clusters/en",
+      "category": "General",
+      "last_modified": "2026-11-20T19:05:38Z",
+      "file_path": "docs/pages/General/Accessing_the_PAICE_clusters.md",
+      "slug": "Accessing_the_PAICE_clusters"
+    },
+    {
+      "page_id": 35208,
+      "title": "AI inference services",
+      "url": "https://docs.alliancecan.ca/wiki/AI_inference_services",
+      "category": "General",
+      "last_modified": "2026-11-24T18:28:02Z",
+      "file_path": "docs/pages/General/AI_inference_services.md",
+      "slug": "AI_inference_services"
+    },
+    {
+      "page_id": 35207,
+      "title": "SciNet MCP servers",
+      "url": "https://docs.alliancecan.ca/wiki/SciNet_MCP_servers",
+      "category": "General",
+      "last_modified": "2026-11-24T16:43:30Z",
+      "file_path": "docs/pages/General/SciNet_MCP_servers.md",
+      "slug": "SciNet_MCP_servers"
+    },
+    {
+      "page_id": 35206,
+      "title": "SciNet Chatbot",
+      "url": "https://docs.alliancecan.ca/wiki/SciNet_Chatbot",
+      "category": "General",
+      "last_modified": "2026-11-23T16:54:25Z",
+      "file_path": "docs/pages/General/SciNet_Chatbot.md",
+      "slug": "SciNet_Chatbot"
     }
   ]
 }

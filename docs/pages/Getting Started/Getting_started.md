@@ -2,7 +2,7 @@
 title: "Getting started/en"
 url: "https://docs.alliancecan.ca/wiki/Getting_started/en"
 category: "Getting Started"
-last_modified: "2026-09-17T20:34:25Z"
+last_modified: "2026-11-18T17:03:51Z"
 page_id: 635
 display_title: "Getting started"
 ---
@@ -12,14 +12,14 @@ display_title: "Getting started"
 ** Apply for a CCDB account
 ** Multifactor authentication
 ** Frequently Asked Questions about the CCDB
-* If you are ready to log in to a cluster, you probably want to know
+* If you are ready to log into a cluster, you probably want to know
 **  what systems are available and how to obtain login permissions;
 ** what software is available;
 ** how environment modules work;
 ** how to submit jobs;
 ** how filesystems are organized.
 * If you are new to HPC, you can
-** read about how to connect to our HPC systems with SSH;
+** read about how to connect to our HPC systems with SSH or using your Web browser;
 ** read an introduction to Linux systems;
 ** read about how to transfer files  to and from our systems;
 * If you want to know which software and hardware are available for a specific discipline, a series of discipline guides is in preparation. At this time, you can consult the guides on
@@ -38,7 +38,7 @@ display_title: "Getting started"
 For any other questions, you might try the Search box in the upper right corner of this page, the main page for our technical documentation or contact us by email.
 
 ==Username and password==
-Your password to log in to all national systems is the same one you use to log into CCDB. Your username will be displayed at the top of the page once you've logged in.
+Your password to log into all national systems is the same one you use to log into CCDB. Your username will be displayed at the top of the CCDB page once you've logged in.
 
 ==What systems are available?==
 

@@ -1,16 +1,56 @@
 ---
-title: "Accessing the PAICE clusters"
-url: "https://docs.alliancecan.ca/wiki/Accessing_the_PAICE_clusters"
+title: "Accessing the PAICE clusters/en"
+url: "https://docs.alliancecan.ca/wiki/Accessing_the_PAICE_clusters/en"
 category: "General"
-last_modified: "2026-10-09T15:37:47Z"
-page_id: 35053
+last_modified: "2026-11-20T19:05:38Z"
+page_id: 35190
 display_title: "Accessing the PAICE clusters"
 ---
 
-To run jobs or be granted large storage allocations (i.e. project and scratch), a user needs to belong to an AI project (AIP), and the PI responsible for that AIP must have a tier assigned to them. There are two methods for a PI to get a valid AIP. The first involves PIs that are affiliated with the three AI institutes (AMII, MILA, Vector). These have AIPs created for them by their home institutes, and are then added to the appropriate tier group to grant them preferential access to resources. An AIP can be created for a PI by navigating to that PI's role page and clicking Create AI project in the menu on the left. The PI must then be added to the aip-[clustername]-tier[1/2] group (the AI institute determines which group to add them to). This grants that PI, and any members of the AI project (aip-[PI-name]), storage and job access on that cluster, and also grants this access (at a tier 3 level, amounting to fewer resources and lower cluster priority) on the other two PAICE clusters.
+To run jobs or be granted large storage allocations (i.e. project and scratch) on any PAICE cluster (Killarney, tamIA, Vulcan) a user must belong to an AI project (AIP), and the AIP must have a tier assigned to it.
 
-The second way for a PI to gain resources on PAICE systems is if they are either researching AI without being affiliated with these three institutes, or if they are using AI in their (non-AI) research. The PI can create an AIP by first connecting to the CCDB and then clicking on Resources -> General Access to PAICE Systems, checking a box, and clicking the Submit button. This will create an AIP in their name and put them in the aip-tier3 or aip-tier4 group, which then gives them cluster resources and job submission access.
+== For PIs ==
 
-If a PI already has an AIP, but no tier assigned, they can still click one of these boxes to be granted tier 3 or tier 4 access; however, an AIP created for them with no tier assigned represents an admin error, as users will notice they have an AIP and yet still cannot use the clusters.
+An AIP belongs to a principal investigator (PI).  If the PI is affiliated with one of the three AI institutes (AMII, MILA, Vector), then their home institute should create the AIP and assign it a tier.
 
-Note that users may have an AIP without having opted in to SSH access (via the first process described above); these are the several layers of configuration required to fully utilize the PAICE systems, and missing one leads to confusion and frustration for user and admin alike.
+If the PI is not affiliated with an AI institute but is either researching AI or using AI in their research, then the PI should visit CCDB -> Resources -> General Access to PAICE Systems and check the appropriate box.  This will create an AIP and assign it a tier.
+
+To sponsor researchers in their AIP, the PI must:
+# In the Resource Allocation Projects table on the CCDB home page, click on the RAPI to get to the RAP management page.
+# At the top of the RAP management page, click on Manage RAP memberships.
+# in the Add Members section, enter the CCRI of the users you want to add.
+
+== For users ==
+
+Once your PI has added you to their AIP, you must request access to specific clusters.
+
+Note that PAICE clusters may impose further requirements for access, such as registering an SSH key pair at CCDB -> My Account -> SSH Keys.
+
+=Job Submission=
+
+The PAICE sites do not participate in the Resource Allocation Competition (RAC) and instead derive cluster computational allocations by grouping Projects into one of four groups, which are then allocated resources on the three clusters.
+
+==Identification and Grouping==
+There are 4 Tiers of users identified;
+
+* Canada CIFAR AI Chairs and Equivalents and their research teams
+* AI Institute Faculty Affiliates
+* Faculty members with a tenure track appointment at a Canadian university within an AI program
+* Faculty members with a tenure track appointment at a Canadian university applying AI to other domains
+
+Users are assigned to an AI-specific slurm Account and POSIX group with the prefix of "aip-" versus the more familiar "rrg-" or "rpp-" used on the non-PAICE sites. Users must utilize this naming structure in their job submissions and  storage allocations while using the PAICE clusters.
+
+==Scheduling Calculations==
+Each of the above Tiers are assigned a FairShare value that is proportional to the overall cluster's Shares as per the following chart;
+
+ PAICE Tiering Allocations
+
+Tier                                         	% total shares
+CIFAR AI Chairs                              	45%
+AI Institute Faculty Affiliates              	40%
+Faculty members, within an AI program        	10%
+Faculty members, applying AI to other domains	5%
+
+A Tier's allocation percentage will be further equally divided among the Projects assigned to the Tier and are expressed as the FairShare value in the scheduler's Project/Account.
+
+Aside from this method of assigning Shares to an Account, the same methodology of scheduler job priority management that is outlined in Allocations and compute scheduling is in effect on the PAICE clusters.
