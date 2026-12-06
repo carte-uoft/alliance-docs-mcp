@@ -1,6 +1,6 @@
 # Alliance Documentation - Page Directory
-# Generated: 2026-11-29T14:43:10.755425+00:00
-# Total pages: 486
+# Generated: 2026-12-06T14:50:58.326084+00:00
+# Total pages: 489
 
 - A tutorial on 'tar' (User Guide): https://docs.alliancecan.ca/wiki/A_tutorial_on_%27tar%27/en
 - ABINIT (General): https://docs.alliancecan.ca/wiki/ABINIT/en
@@ -191,7 +191,7 @@
 - HDF5 (General): https://docs.alliancecan.ca/wiki/HDF5/en
 - HPC4Health (General): https://docs.alliancecan.ca/wiki/HPC4Health/en
 - Ha fip (General): https://docs.alliancecan.ca/wiki/Ha_fip
-- Handling large collections of files (General): https://docs.alliancecan.ca/wiki/Handling_large_collections_of_files/en
+- Handling large collections of files/en (General): https://docs.alliancecan.ca/wiki/Handling_large_collections_of_files/en
 - How to obtain the list of users in a PAICE tier (User Guide): https://docs.alliancecan.ca/wiki/How_to_obtain_the_list_of_users_in_a_PAICE_tier
 - Huggingface (General): https://docs.alliancecan.ca/wiki/Huggingface
 - Humanities and Social Sciences (General): https://docs.alliancecan.ca/wiki/Humanities_and_Social_Sciences/en
@@ -404,6 +404,9 @@
 - Stata (General): https://docs.alliancecan.ca/wiki/Stata
 - Storage and file management/en (General): https://docs.alliancecan.ca/wiki/Storage_and_file_management/en
 - Structure (General): https://docs.alliancecan.ca/wiki/Structure/en
+- SubatomicPhysics updated (General): https://docs.alliancecan.ca/wiki/SubatomicPhysics_updated
+- SubatomicPhysics/Experiment Workflows (General): https://docs.alliancecan.ca/wiki/SubatomicPhysics/Experiment_Workflows
+- SubatomicPhysics/Software and Environments (General): https://docs.alliancecan.ca/wiki/SubatomicPhysics/Software_and_Environments
 - SubatomicPhysics/en (General): https://docs.alliancecan.ca/wiki/SubatomicPhysics/en
 - Symbolic algebra software (General): https://docs.alliancecan.ca/wiki/Symbolic_algebra_software/en
 - System status (General): https://docs.alliancecan.ca/wiki/System_status/en

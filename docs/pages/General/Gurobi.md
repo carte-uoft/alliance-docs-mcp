@@ -2,7 +2,7 @@
 title: "Gurobi/en"
 url: "https://docs.alliancecan.ca/wiki/Gurobi/en"
 category: "General"
-last_modified: "2026-11-08T16:21:37Z"
+last_modified: "2026-11-26T18:05:03Z"
 page_id: 14002
 display_title: "Gurobi"
 ---
@@ -11,7 +11,7 @@ Gurobi is a commercial software suite for solving complex optimization problems.
 
 == License limitations ==
 
-We support and provide a free license to use Gurobi on the Nibi, Narval, Fir, Rorqual and Trillium clusters.  The license provides a total number of 4096 simultaneous uses (tokens in use) and permits distributed optimization with up to 100 nodes.  A single user can run multiple simultaneous jobs.  In order to use Gurobi, you must agree to certain conditions. Please  contact support and include a copy of the following completed agreement.  You will then be added into our license file as a user within a few days.
+We support and provide a free license to use Gurobi on the Nibi, Narval, Fir, Rorqual and Trillium clusters.  The license provides a total number of 4096 simultaneous uses (tokens in use) and permits distributed optimization with up to 100 nodes.  Its next expiry/renewal date is 2027-04-15.  A single user can run multiple simultaneous jobs.  In order to use Gurobi, you must agree to certain conditions. Please  contact support and include a copy of the following completed agreement.  You will then be added into our license file as a user within a few days.
 
 ===Academic usage agreement===
 
@@ -27,6 +27,14 @@ To verify your username has successfully been added to the Alliance Gurobi licen
  $ gurobi_cl 1> /dev/null && echo Success || echo Fail
 
 If it returns "Success" you can begin using Gurobi immediately.  If the test returns "Fail" then check whether a file named ~/.license/gurobi exists.  If it does then remove it, reload the gurobi module and run the test again.  If it still returns "Fail" check whether there are any environment variables containing GUROBI being defined in either of our your ~/.bashrc or ~/.bash_profile files.  If you find any, comment or remove the lines then logout and login again, reload the Gurobi module and run the test again.  If you still get "Fail",  contact support for help.
+
+===Current license usage===
+
+Assuming the license test above works for your username, then on any cluster run the following command.  It will reports the total "current" licenses in use by all users across all clusters.  The following example output shows 500 licenses in use and therefore 3596 free for jobs :
+
+ $ module load gurobi
+ $ gurobi_cl --tokens | grep Max
+ Maximum allowed uses: 4096, current: 500
 
 ===Minimizing license checkouts===
 

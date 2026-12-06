@@ -1,6 +1,6 @@
 {
-  "last_updated": "2026-11-29T14:43:10.748961+00:00",
-  "total_pages": 486,
+  "last_updated": "2026-12-06T14:50:58.320733+00:00",
+  "total_pages": 489,
   "pages": [
     {
       "page_id": 10049,
@@ -1393,7 +1393,7 @@
       "title": "Gurobi/en",
       "url": "https://docs.alliancecan.ca/wiki/Gurobi/en",
       "category": "General",
-      "last_modified": "2026-11-08T16:21:37Z",
+      "last_modified": "2026-11-26T18:05:03Z",
       "file_path": "docs/pages/General/Gurobi.md",
       "slug": "Gurobi"
     },
@@ -1426,10 +1426,10 @@
     },
     {
       "page_id": 11765,
-      "title": "Handling large collections of files",
+      "title": "Handling large collections of files/en",
       "url": "https://docs.alliancecan.ca/wiki/Handling_large_collections_of_files/en",
       "category": "General",
-      "last_modified": "2024-08-29T22:26:37Z",
+      "last_modified": "2026-11-26T18:05:04Z",
       "file_path": "docs/pages/General/Handling_large_collections_of_files.md",
       "slug": "Handling_large_collections_of_files"
     },
@@ -1960,7 +1960,7 @@
       "title": "Modules avx2",
       "url": "https://docs.alliancecan.ca/wiki/Modules_avx2",
       "category": "General",
-      "last_modified": "2026-11-27T21:57:56Z",
+      "last_modified": "2026-12-04T19:42:34Z",
       "file_path": "docs/pages/General/Modules_avx2.md",
       "slug": "Modules_avx2"
     },
@@ -1969,7 +1969,7 @@
       "title": "Modules avx512",
       "url": "https://docs.alliancecan.ca/wiki/Modules_avx512",
       "category": "General",
-      "last_modified": "2026-11-27T21:57:49Z",
+      "last_modified": "2026-12-04T19:42:18Z",
       "file_path": "docs/pages/General/Modules_avx512.md",
       "slug": "Modules_avx512"
     },
@@ -3013,7 +3013,7 @@
       "title": "Standard software environments/en",
       "url": "https://docs.alliancecan.ca/wiki/Standard_software_environments/en",
       "category": "General",
-      "last_modified": "2026-11-05T15:07:58Z",
+      "last_modified": "2026-11-26T18:41:54Z",
       "file_path": "docs/pages/General/Standard_software_environments.md",
       "slug": "Standard_software_environments"
     },
@@ -3274,7 +3274,7 @@
       "title": "Trillium Quickstart/en",
       "url": "https://docs.alliancecan.ca/wiki/Trillium_Quickstart/en",
       "category": "General",
-      "last_modified": "2026-11-25T19:02:45Z",
+      "last_modified": "2026-12-01T16:03:48Z",
       "file_path": "docs/pages/General/Trillium_Quickstart.md",
       "slug": "Trillium_Quickstart"
     },
@@ -4375,6 +4375,33 @@
       "last_modified": "2026-11-23T16:54:25Z",
       "file_path": "docs/pages/General/SciNet_Chatbot.md",
       "slug": "SciNet_Chatbot"
+    },
+    {
+      "page_id": 35192,
+      "title": "SubatomicPhysics/Software and Environments",
+      "url": "https://docs.alliancecan.ca/wiki/SubatomicPhysics/Software_and_Environments",
+      "category": "General",
+      "last_modified": "2026-11-26T20:36:18Z",
+      "file_path": "docs/pages/General/SubatomicPhysics_Software_and_Environments.md",
+      "slug": "SubatomicPhysics_Software_and_Environments"
+    },
+    {
+      "page_id": 35193,
+      "title": "SubatomicPhysics/Experiment Workflows",
+      "url": "https://docs.alliancecan.ca/wiki/SubatomicPhysics/Experiment_Workflows",
+      "category": "General",
+      "last_modified": "2026-11-25T04:27:14Z",
+      "file_path": "docs/pages/General/SubatomicPhysics_Experiment_Workflows.md",
+      "slug": "SubatomicPhysics_Experiment_Workflows"
+    },
+    {
+      "page_id": 35191,
+      "title": "SubatomicPhysics updated",
+      "url": "https://docs.alliancecan.ca/wiki/SubatomicPhysics_updated",
+      "category": "General",
+      "last_modified": "2026-11-25T04:14:41Z",
+      "file_path": "docs/pages/General/SubatomicPhysics_updated.md",
+      "slug": "SubatomicPhysics_updated"
     }
   ]
 }

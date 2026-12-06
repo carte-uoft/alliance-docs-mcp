@@ -2,7 +2,7 @@
 title: "Standard software environments/en"
 url: "https://docs.alliancecan.ca/wiki/Standard_software_environments/en"
 category: "General"
-last_modified: "2026-11-05T15:07:58Z"
+last_modified: "2026-11-26T18:41:54Z"
 page_id: 14669
 display_title: "Standard software environments"
 ---

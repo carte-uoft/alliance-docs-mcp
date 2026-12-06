@@ -2,7 +2,7 @@
 title: "Handling large collections of files/en"
 url: "https://docs.alliancecan.ca/wiki/Handling_large_collections_of_files/en"
 category: "General"
-last_modified: "2024-08-29T22:26:37Z"
+last_modified: "2026-11-26T18:05:04Z"
 page_id: 11765
 display_title: "Handling large collections of files"
 ---
@@ -30,7 +30,7 @@ The following code will output the 10 directories using the most disk space from
 Local disks attached to compute nodes are at least SATA SSD or better, and, in general, will have a performance that is considerably better than the project or scratch filesystems. Note that a local disk is shared by all running jobs on that node without being allocated by the scheduler. The actual amount of local disk space varies from one cluster to another (and might also vary within a given cluster). For example,
 
 *  Béluga offers roughly 370GB of local disk for the CPU nodes, the GPU nodes have a 1.6TB NVMe disk (to help with the AI image datasets with their millions of small files).
-* Niagara does not have local storage on the compute nodes (but see  Data management at Niagara)
+* Trillium has no local disk on its compute nodes, but provides in-memory storage through $SLURM_TMPDIR; see Data management at Trillium.
 * For other clusters you can assume the available disk size to be at least 190GB
 
 You can access this local disk inside of a job using the environment variable $SLURM_TMPDIR. One approach therefore would be to keep your dataset archived as a single tar file in the project space and then copy it to the local disk at the beginning of your job, extract it and use the dataset during the job. If any changes were made, at the job's end you could again archive the contents to a tar file and copy it back to the project space.

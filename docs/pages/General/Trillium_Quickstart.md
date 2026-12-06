@@ -2,7 +2,7 @@
 title: "Trillium Quickstart/en"
 url: "https://docs.alliancecan.ca/wiki/Trillium_Quickstart/en"
 category: "General"
-last_modified: "2026-11-25T19:02:45Z"
+last_modified: "2026-12-01T16:03:48Z"
 page_id: 29436
 display_title: "Trillium Quickstart"
 ---
@@ -99,18 +99,17 @@ The content of the $HOME/links/projects will automatically update when you leave
 
 On HPSS, the nearline system to be attached to Trillium, there will also be an environment variable called $ARCHIVE to point at the location of your top directory there, if you have one.
 
-The table below summarized the available space and policiies for each location:
+The table below summarizes the available space and policies for each location:
 
-location	quota                          	expiration time	backed up	on login nodes	on compute nodes
-$HOME   	100 GB per user                	none           	yes      	yes           	read-only
-$SCRATCH	25 TB per user(1)              	TBD*           	no       	yes           	yes
-$PROJECT	determined by RAC allocation
-1 TB per default group(2)	none           	yes      	yes           	read-only
-$ARCHIVE	determined by RAC allocation(2)	none           	dual-copy	no            	no
+location	quota                                        	expiration time	on login nodes	on compute nodes
+$HOME   	100 GB and 1,000,000 files per user          	none           	yes           	read-only
+$SCRATCH	25 TB and 10,000,000 files per user(1)       	none at present	yes           	yes
+$PROJECT	1 TB and 2,000,000 files per default group(2)	none           	yes           	read-only
+$ARCHIVE	by RAC storage allocation(2)                 	none           	no            	no
 
-(1)The SCRATCH policies are still subject to revision.
+(1)Scratch is provisioned per user, not per group.
 
-(2)There is no RAC mechanism to increase project ($PROJECT) and nearline ($ARCHIVE) quotas on Trillium.
+(2)There is no RAS mechanism to increase project ($PROJECT) and nearline ($ARCHIVE) quotas on Trillium. Larger allocations are available through the annual RAC and scale the project file quota proportionally.
 
 == Software ==
 
@@ -176,16 +175,18 @@ $ debugjob
 
 When run from a CPU login node, this command gives you an interactive shell on a CPU compute session for 1-hour. When running the debugjob command from the GPU login node, you get an interactive session with 1 GPU on a (shared) GPU compute node for one hour.  A few variations of this command that you can use to request more resources for an interactive session, are given in the next table. Note that the more resources you request, the shorter the allowed walltime is (this helps makes sure that interactive session almost always start right away).
 
-Command                        	Subcluster	Number of nodes	Number of CPU cores	Number of GPUs	Memory  	Walltime limit
-debugjob                       	CPU       	1              	192                	0             	755GiB  	60 minutes
-debugjob 2                     	CPU       	2              	384                	0             	2x755GiB	30 minutes
-debugjob -g 1same as debugjob  	GPU       	1/4            	24                 	1             	188GiB  	60 minutes
-debugjob -g 4same as debugjob 1	GPU       	1              	96                 	4             	755GiB  	30 minutes
-debugjob -g 8same as debugjob 2	GPU       	2              	192                	8             	2x755GiB	15 minutes
+debugjob takes a positional integer, which is a number of whole nodes, or a leading -g followed by a number of GPUs on the GPU subcluster.  On the CPU subcluster each node has 192 cores, so debugjob 2 requests two nodes and 384 cores; the maximum is four nodes, and the walltime is 60, 30, 20 and 15 minutes for one, two, three and four nodes.  On the GPU subcluster -g 1 is a quarter node (24 cores, 1 GPU), -g 4 is a whole 96-core node with 4 GPUs, and -g 8 is two nodes with 8 GPUs.  -g must be the first argument; debugjob 1 -g 4 is not a valid combined form.
 
-Note that `debugjob 1 -g 4` as a single command is **not** valid: `-g` is only
-consumed by the wrapper when it is the first argument, and `salloc`'s short GPU
-option is `-G`, not `-g`. Either alternative alone works.
+Command      	Subcluster	Number of nodes	Number of CPU cores	Number of GPUs	Memory  	Walltime limit
+debugjob     	CPU       	1              	192                	0             	755GiB  	60 minutes
+debugjob 2   	CPU       	2              	384                	0             	2x755GiB	30 minutes
+debugjob -g 1	GPU       	1/4            	24                 	1             	188GiB  	60 minutes
+debugjob -g 4	GPU       	1              	96                 	4             	755GiB  	30 minutes
+debugjob -g 8	GPU       	2              	192                	8             	2x755GiB	15 minutes
+
+Within the GPU subcluster, bare debugjob is equivalent to debugjob -g 1, debugjob 1 to debugjob -g 4, and debugjob 2 to debugjob -g 8.  The CPU rows are different: there the positional integer is a whole 192-core node count.
+
+debugjob is a thin wrapper around salloc. It sets the node, task, time and partition options itself, and the GPU count on the GPU subcluster. Arguments it does not consume are currently passed through to salloc, but this is not a supported interface, and options that conflict with the wrapper's settings are unsafe. For example, -g after the first argument is not the wrapper's GPU flag, and salloc's short GPU option is -G, not -g. For anything beyond the forms above, use salloc directly.
 
 The shell environment in a debugjob will be similar to the environment you get when you have just logged in: only standard modules loaded, no internet access, no write access to the home and project file systems, and no job submissions. By the way, if you want the session to inherit the modules that you had loaded before issuing the debugjob command, you can add "--export=ALL" as the first option to debugjob.
 
@@ -235,7 +236,7 @@ Jobs will run under your group's RAC allocation, or if one is not available, und
 
 === No job submission from jobs ===
 
-Jobs cannot be submitted from compute nodes (nor datamover nodes). This prevents accidentally spawning many jobs, overloading the scheduler, and overloading the backup process.
+Jobs cannot be submitted from compute nodes (nor datamover nodes). This prevents accidentally spawning many jobs and overloading the scheduler.
 
 === Whole node or whole gpu scheduling ===
 
