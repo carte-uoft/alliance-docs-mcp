@@ -1,9 +1,9 @@
 import gzip
 
 import pytest
+from fastmcp.exceptions import ResourceError
 
 import alliance_docs_mcp.server as server
-from fastmcp.exceptions import ResourceError
 
 
 class DummyStorage:

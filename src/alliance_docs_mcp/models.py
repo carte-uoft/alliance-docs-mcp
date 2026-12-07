@@ -21,12 +21,7 @@ class SearchHit(PageSummary):
     score: float | None = Field(
         default=None, description="Relevance score; higher is more relevant."
     )
-    snippet: str | None = Field(
-        default=None, description="Highlighted excerpt showing the match."
-    )
-    highlights: str | None = Field(
-        default=None, description="Raw highlighted fragments from the index."
-    )
+    snippet: str | None = Field(default=None, description="Highlighted excerpt showing the match.")
 
 
 class RelatedPage(PageSummary):

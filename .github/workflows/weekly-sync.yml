@@ -24,17 +24,16 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v6
         with:
-          python-version: "3.11"
+          python-version: "3.12"
 
       - name: Run incremental documentation sync
-        run: uv run python scripts/sync_docs.py --incremental
+        run: uv run python scripts/sync_docs.py --incremental --no-index
 
       - name: Commit and push updates
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          CHANGES=$(git status --short docs)
-          if [ -n "${CHANGES}" ]; then
+          if [ -n "$(git status --short docs)" ]; then
             git add docs
             git commit -m "chore: weekly docs sync"
             git push

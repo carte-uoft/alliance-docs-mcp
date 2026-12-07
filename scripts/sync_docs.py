@@ -1,69 +1,78 @@
 #!/usr/bin/env python3
-"""Synchronization script for mirroring Alliance documentation."""
+"""Synchronize Alliance MediaWiki documentation to local Markdown and search indexes."""
 
-import asyncio
+from __future__ import annotations
+
+import argparse
 import logging
 import os
 import shutil
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Any
 
 from rich.console import Console
 from rich.logging import RichHandler
+from rich.panel import Panel
 from rich.progress import (
+    BarColumn,
+    MofNCompleteColumn,
     Progress,
     SpinnerColumn,
-    TextColumn,
-    BarColumn,
     TaskProgressColumn,
+    TextColumn,
     TimeRemainingColumn,
-    MofNCompleteColumn,
 )
-from rich.panel import Panel
 from rich.table import Table
 
-# Add src to path
+# Allow running directly as `python scripts/sync_docs.py` without installing the package.
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from alliance_docs_mcp.converter import WikiTextConverter
-from alliance_docs_mcp.mirror import (
+from alliance_docs_mcp.converter import WikiTextConverter  # noqa: E402
+from alliance_docs_mcp.mirror import (  # noqa: E402
     MediaWikiClient,
     fetch_all_pages,
     fetch_page_contents,
     filter_to_target_language,
 )
-from alliance_docs_mcp.search_index import SearchIndex, SearchIndexUnavailable
-from alliance_docs_mcp.storage import DocumentationStorage
-
-# Initialize rich console
-console = Console()
-
-# Configure logging with Rich
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(message)s',
-    handlers=[
-        logging.FileHandler('sync.log'),
-        RichHandler(console=console, rich_tracebacks=True, show_time=False)
-    ]
+from alliance_docs_mcp.search_index import SearchIndex, SearchIndexUnavailable  # noqa: E402
+from alliance_docs_mcp.storage import (  # noqa: E402
+    DocumentationStorage,
+    extract_category,
+    parse_frontmatter,
+    strip_language_suffix,
+    title_to_filename,
 )
+
+console = Console()
 logger = logging.getLogger(__name__)
 
 DEFAULT_API_URL = "https://docs.alliancecan.ca/mediawiki/api.php"
 
 
+def _configure_logging(verbose: bool = False) -> None:
+    logging.basicConfig(
+        level=logging.DEBUG if verbose else logging.INFO,
+        format="%(message)s",
+        handlers=[
+            logging.FileHandler("sync.log"),
+            RichHandler(console=console, rich_tracebacks=True, show_time=False),
+        ],
+    )
+
+
 def _prepare_search_index(
-    docs_dir: str, index_dir: Optional[str], enable_index: bool, rebuild_index: bool
-) -> Optional[SearchIndex]:
-    """Initialize (and optionally rebuild) the Whoosh search index."""
+    docs_dir: str,
+    index_dir: str | None,
+    enable_index: bool,
+    rebuild_index: bool,
+) -> SearchIndex | None:
     if not enable_index:
         logger.info("Search indexing disabled (--no-index)")
         return None
 
     resolved_index_dir = Path(index_dir) if index_dir else Path(docs_dir) / "search_index"
-
     if rebuild_index and resolved_index_dir.exists():
         shutil.rmtree(resolved_index_dir)
         logger.info("Rebuilding search index at %s", resolved_index_dir)
@@ -75,11 +84,8 @@ def _prepare_search_index(
         return None
 
 
-def _rebuild_all(
-    docs_dir: str,
-    index_dir: Optional[str],
-) -> None:
-    """Remove docs content and indexes for a clean rebuild."""
+def _rebuild_all(docs_dir: str, index_dir: str | None) -> None:
+    """Remove generated docs and search indexes for a clean rebuild."""
     docs_path = Path(docs_dir)
     targets = [
         docs_path / "pages",
@@ -89,364 +95,337 @@ def _rebuild_all(
         docs_path / "llms_full.txt.gz",
         Path(index_dir) if index_dir else docs_path / "search_index",
     ]
-
     for target in targets:
         if not target.exists():
             continue
         try:
             if target.is_dir():
                 shutil.rmtree(target)
-                logger.info("Removed directory for rebuild: %s", target)
             else:
                 target.unlink()
-                logger.info("Removed file for rebuild: %s", target)
-        except Exception as exc:
+            logger.info("Removed %s for rebuild", target)
+        except OSError as exc:
             logger.warning("Failed to remove %s: %s", target, exc)
 
 
 def _resolve_api_url() -> str:
-    """Return a valid API URL, falling back to default if env is missing/invalid."""
     env_value = (os.getenv("MEDIAWIKI_API_URL") or "").strip()
-    if env_value and env_value.startswith("http"):
+    if env_value.startswith(("http://", "https://")):
         return env_value
     if env_value:
         logger.warning("MEDIAWIKI_API_URL is invalid; falling back to default.")
     return DEFAULT_API_URL
 
 
-async def sync_documentation(
+def _make_progress() -> Progress:
+    return Progress(
+        SpinnerColumn(),
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(),
+        TaskProgressColumn(),
+        MofNCompleteColumn(),
+        TimeRemainingColumn(),
+        console=console,
+    )
+
+
+def _process_and_save_pages(
+    pages_with_content: list[dict[str, Any]],
+    storage: DocumentationStorage,
+    converter: WikiTextConverter,
+    search_index: SearchIndex | None,
+    strip_html: bool,
+    show_progress: bool = False,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Convert, save, and batch-index a list of MediaWiki page records."""
+    saved_pages: list[dict[str, Any]] = []
+    index_docs: list[dict[str, Any]] = []
+    errors: list[str] = []
+
+    def _handle_page(page_data: dict[str, Any]) -> None:
+        normalized_title = strip_language_suffix(page_data.get("title", ""))
+        markdown_content = converter.convert_to_markdown(
+            page_data["content"],
+            page_data,
+            strip_html=strip_html,
+        )
+        file_path = storage.save_page(page_data, markdown_content)
+
+        saved_page = {
+            "page_id": page_data["pageid"],
+            "title": normalized_title,
+            "url": page_data["url"],
+            "category": extract_category(normalized_title),
+            "last_modified": page_data["lastmodified"],
+            "file_path": file_path,
+            "slug": title_to_filename(normalized_title),
+        }
+        saved_pages.append(saved_page)
+
+        if search_index is not None:
+            _, body = parse_frontmatter(markdown_content)
+            index_docs.append(
+                {
+                    "slug": saved_page["slug"],
+                    "title": saved_page["title"],
+                    "content": body,
+                    "category": saved_page["category"],
+                    "url": saved_page["url"],
+                    "last_modified": saved_page["last_modified"],
+                }
+            )
+
+    if show_progress:
+        with _make_progress() as progress:
+            task = progress.add_task(
+                "[cyan]Converting to Markdown...", total=len(pages_with_content)
+            )
+            for page_data in pages_with_content:
+                try:
+                    _handle_page(page_data)
+                except Exception as exc:
+                    error_msg = f"{page_data.get('title', 'Unknown')}: {exc}"
+                    errors.append(error_msg)
+                    logger.error("Error processing page: %s", error_msg)
+                progress.update(task, advance=1)
+    else:
+        for page_data in pages_with_content:
+            try:
+                _handle_page(page_data)
+            except Exception as exc:
+                error_msg = f"{page_data.get('title', 'Unknown')}: {exc}"
+                errors.append(error_msg)
+                logger.error("Error processing page: %s", error_msg)
+
+    if search_index is not None and index_docs:
+        search_index.index_pages(index_docs, optimize=True)
+
+    return saved_pages, errors
+
+
+def _merge_pages_by_slug(
+    existing_pages: list[dict[str, Any]],
+    updated_pages: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Merge incremental updates into the existing index, deduplicating by slug.
+
+    Prefers `/en` subpage records over bare base pages when collapsing duplicates.
+    """
+    by_slug: dict[str, dict[str, Any]] = {}
+    for page in existing_pages:
+        slug = page.get("slug")
+        if not slug:
+            continue
+        prev = by_slug.get(slug)
+        if prev is None or (
+            page.get("url", "").endswith("/en") and not prev.get("url", "").endswith("/en")
+        ):
+            by_slug[slug] = page
+
+    for page in updated_pages:
+        slug = page.get("slug")
+        if not slug:
+            continue
+        prev = by_slug.get(slug)
+        # Do not let a bare base-page edit clobber an explicit /en translation entry.
+        if (
+            prev is not None
+            and prev.get("url", "").endswith("/en")
+            and not page.get("url", "").endswith("/en")
+        ):
+            continue
+        by_slug[slug] = page
+
+    return list(by_slug.values())
+
+
+def sync_documentation(
     enable_index: bool = True,
     rebuild_index: bool = False,
-    index_dir: Optional[str] = None,
+    index_dir: str | None = None,
     rebuild_all: bool = False,
     strip_html: bool = True,
-):
-    """Main synchronization function."""
-    # Load configuration from environment
+) -> int:
+    """Perform a full documentation sync."""
     api_url = _resolve_api_url()
     docs_dir = os.getenv("DOCS_DIR", "./docs")
     user_agent = os.getenv("USER_AGENT", "AllianceDocsMCP/1.0")
-    
-    # Display header
-    console.print(Panel.fit(
-        "[bold cyan]Alliance Documentation Synchronization[/bold cyan]\n"
-        f"API: {api_url}\n"
-        f"Docs: {docs_dir}",
-        border_style="cyan"
-    ))
 
-    # Initialize components
+    console.print(
+        Panel.fit(
+            "[bold cyan]Alliance Documentation Synchronization[/bold cyan]\n"
+            f"API: {api_url}\n"
+            f"Docs: {docs_dir}",
+            border_style="cyan",
+        )
+    )
+
     if rebuild_all:
         _rebuild_all(docs_dir, index_dir)
 
-    client = MediaWikiClient(api_url, user_agent)
     storage = DocumentationStorage(docs_dir)
     search_index = _prepare_search_index(docs_dir, index_dir, enable_index, rebuild_index)
     converter = WikiTextConverter()
-    
     start_time = datetime.now()
-    
+
     try:
-        # Get all pages
-        with console.status("[bold green]Fetching page list from MediaWiki...", spinner="dots") as status:
-            all_pages = await fetch_all_pages(client)
+        with MediaWikiClient(api_url, user_agent) as client:
+            with console.status("[bold green]Fetching page list from MediaWiki...", spinner="dots"):
+                all_pages = fetch_all_pages(client)
             console.print(f"[green]✓[/green] Found [bold]{len(all_pages)}[/bold] pages")
-        
-        # Get page IDs for content fetching
-        page_ids = [page["pageid"] for page in all_pages]
-        
-        # Fetch content for all pages with progress bar
-        console.print("\n[bold cyan]Fetching page content...[/bold cyan]")
-        pages_with_content = []
-        
-        with Progress(
-            SpinnerColumn(),
-            TextColumn("[progress.description]{task.description}"),
-            BarColumn(),
-            TaskProgressColumn(),
-            MofNCompleteColumn(),
-            TimeRemainingColumn(),
-            console=console
-        ) as progress:
-            fetch_task = progress.add_task(
-                "[cyan]Downloading pages...",
-                total=len(page_ids)
+
+            page_ids = [page["pageid"] for page in all_pages]
+            console.print("\n[bold cyan]Fetching page content...[/bold cyan]")
+            with _make_progress() as progress:
+                fetch_task = progress.add_task("[cyan]Downloading pages...", total=len(page_ids))
+                pages_with_content = fetch_page_contents(
+                    client,
+                    page_ids,
+                    on_batch=lambda n: progress.update(fetch_task, advance=n),
+                )
+            console.print(
+                f"[green]✓[/green] Downloaded [bold]{len(pages_with_content)}[/bold] pages\n"
             )
-            
-            # Process in batches
-            batch_size = 10
-            for i in range(0, len(page_ids), batch_size):
-                batch = page_ids[i:i + batch_size]
-                
-                for page_id in batch:
-                    try:
-                        content = client.get_page_content(page_id)
-                        if content:
-                            pages_with_content.append(content)
-                        await asyncio.sleep(0.1)
-                    except Exception as e:
-                        logger.error(f"Error fetching content for page {page_id}: {e}")
-                    
-                    progress.update(fetch_task, advance=1)
-                
-                # Longer delay between batches
-                if i + batch_size < len(page_ids):
-                    await asyncio.sleep(1)
-        
-        console.print(f"[green]✓[/green] Downloaded [bold]{len(pages_with_content)}[/bold] pages\n")
-        
-        # Process and save pages with progress bar
+
         console.print("[bold cyan]Processing and saving pages...[/bold cyan]")
-        saved_pages = []
-        errors = []
-        
-        with Progress(
-            SpinnerColumn(),
-            TextColumn("[progress.description]{task.description}"),
-            BarColumn(),
-            TaskProgressColumn(),
-            MofNCompleteColumn(),
-            TimeRemainingColumn(),
-            console=console
-        ) as progress:
-            process_task = progress.add_task(
-                "[cyan]Converting to Markdown...",
-                total=len(pages_with_content)
-            )
-            
-            for page_data in pages_with_content:
-                try:
-                    normalized_title = storage._strip_language_suffix(page_data.get("title", ""))
-
-                    # Convert to markdown
-                    markdown_content = converter.convert_to_markdown(
-                        page_data["content"], 
-                        page_data,
-                        strip_html=strip_html,
-                    )
-                    
-                    # Save the page
-                    file_path = storage.save_page(page_data, markdown_content)
-                    
-                    # Add to saved pages list
-                    saved_page = {
-                        "page_id": page_data["pageid"],
-                        "title": normalized_title,
-                        "url": page_data["url"],
-                        "category": storage._extract_category(normalized_title),
-                        "last_modified": page_data["lastmodified"],
-                        "file_path": file_path,
-                        "slug": storage._title_to_filename(normalized_title)
-                    }
-                    saved_pages.append(saved_page)
-
-                    # Index page content for full-text search
-                    if search_index:
-                        search_index.index_page(
-                            slug=saved_page["slug"],
-                            title=saved_page["title"],
-                            content=markdown_content,
-                            category=saved_page["category"],
-                            url=saved_page["url"],
-                            last_modified=saved_page["last_modified"],
-                        )
-
-                except Exception as e:
-                    error_msg = f"{page_data.get('title', 'Unknown')}: {str(e)}"
-                    errors.append(error_msg)
-                    logger.error(f"Error processing page: {error_msg}")
-                
-                progress.update(process_task, advance=1)
-        
+        saved_pages, errors = _process_and_save_pages(
+            pages_with_content,
+            storage,
+            converter,
+            search_index,
+            strip_html=strip_html,
+            show_progress=True,
+        )
         console.print(f"[green]✓[/green] Processed [bold]{len(saved_pages)}[/bold] pages\n")
-        
-        # Update index
+
         with console.status("[bold green]Updating index...", spinner="dots"):
             storage.update_index(saved_pages)
-            console.print("[green]✓[/green] Index updated")
-            if search_index:
-                search_index.optimize()
-        
-        # Cleanup old files
+        console.print("[green]✓[/green] Index updated")
+
         with console.status("[bold green]Cleaning up old files...", spinner="dots"):
             storage.cleanup_old_files()
-            console.print("[green]✓[/green] Cleanup complete")
-        
-        # Build llms.txt files
+        console.print("[green]✓[/green] Cleanup complete")
+
         with console.status("[bold green]Building llms.txt files...", spinner="dots"):
             llms_txt_path = storage.build_llms_txt()
-            console.print(f"[green]✓[/green] Created llms.txt at {llms_txt_path}")
-            
             llms_full_path = storage.build_llms_full_txt(compress=True)
-            console.print(f"[green]✓[/green] Created llms_full.txt.gz at {llms_full_path}")
-        
-        # Calculate statistics
-        end_time = datetime.now()
-        duration = (end_time - start_time).total_seconds()
-        
-        # Create summary table
+        console.print(f"[green]✓[/green] Created {llms_txt_path}")
+        console.print(f"[green]✓[/green] Created {llms_full_path}")
+
+        duration = (datetime.now() - start_time).total_seconds()
         summary = Table(title="\n[bold cyan]Synchronization Summary[/bold cyan]", show_header=False)
         summary.add_column("Metric", style="cyan")
         summary.add_column("Value", style="green")
-        
         summary.add_row("Total Pages", str(len(all_pages)))
         summary.add_row("Downloaded", str(len(pages_with_content)))
         summary.add_row("Saved Successfully", str(len(saved_pages)))
         summary.add_row("Errors", str(len(errors)))
         summary.add_row("Duration", f"{duration:.1f}s")
-        summary.add_row("Pages/Second", f"{len(saved_pages)/duration:.1f}")
-        
+        summary.add_row("Pages/Second", f"{len(saved_pages) / max(duration, 1e-6):.1f}")
         console.print(summary)
-        
+
         if errors:
-            console.print(f"\n[yellow]⚠ {len(errors)} errors occurred. Check sync.log for details.[/yellow]")
-        
+            console.print(
+                f"\n[yellow]⚠ {len(errors)} errors occurred. Check sync.log for details.[/yellow]"
+            )
         return len(saved_pages)
-        
-    except Exception as e:
-        console.print(f"\n[bold red]✗ Synchronization failed: {e}[/bold red]")
-        logger.error(f"Synchronization failed: {e}")
+    except Exception as exc:
+        console.print(f"\n[bold red]✗ Synchronization failed: {exc}[/bold red]")
+        logger.error("Synchronization failed: %s", exc)
         raise
     finally:
-        client.close()
+        if search_index is not None:
+            search_index.close()
 
 
-async def sync_incremental(
+def sync_incremental(
     enable_index: bool = True,
     rebuild_index: bool = False,
-    index_dir: Optional[str] = None,
+    index_dir: str | None = None,
     rebuild_all: bool = False,
     strip_html: bool = True,
-):
-    """Incremental synchronization - only fetch changed pages."""
-    # Load configuration
+) -> int:
+    """Perform an incremental sync of pages modified since the last run."""
     api_url = _resolve_api_url()
     docs_dir = os.getenv("DOCS_DIR", "./docs")
     user_agent = os.getenv("USER_AGENT", "AllianceDocsMCP/1.0")
-    
+
     logger.info("Starting incremental synchronization")
 
-    # Initialize components
     if rebuild_all:
         _rebuild_all(docs_dir, index_dir)
 
-    client = MediaWikiClient(api_url, user_agent)
     storage = DocumentationStorage(docs_dir)
     search_index = _prepare_search_index(docs_dir, index_dir, enable_index, rebuild_index)
     converter = WikiTextConverter()
-    
+
     try:
-        # Load existing index
-        index = storage.load_index()
-        last_update = index.get("last_updated")
-        
-        if last_update:
-            logger.info(f"Last update: {last_update}")
-            # Get recent changes since last update
-            since_date = datetime.fromisoformat(last_update.replace('Z', '+00:00'))
-            recent_changes = client.get_recent_changes(since=since_date, limit=100)
-            logger.info(f"Found {len(recent_changes)} recent changes")
-        else:
-            # First run - get all pages
-            logger.info("First run - fetching all pages")
-            all_pages = await fetch_all_pages(client)
-            recent_changes = [
-                {"pageid": page["pageid"], "title": page["title"]}
-                for page in all_pages
-            ]
-        
-        filtered_changes = filter_to_target_language(recent_changes)
-        if len(filtered_changes) != len(recent_changes):
-            logger.info("Filtered %d non-English recent changes", len(recent_changes) - len(filtered_changes))
-        recent_changes = filtered_changes
-        
-        if not recent_changes:
-            logger.info("No changes found")
-            return 0
-        
-        # Fetch content for changed pages
-        page_ids = [change["pageid"] for change in recent_changes]
-        pages_with_content = await fetch_page_contents(client, page_ids)
-        
-        # Process and save pages
-        saved_pages = []
-        for page_data in pages_with_content:
-            try:
-                normalized_title = storage._strip_language_suffix(page_data.get("title", ""))
+        with MediaWikiClient(api_url, user_agent) as client:
+            index = storage.load_index()
+            last_update = index.get("last_updated")
 
-                # Convert to markdown
-                markdown_content = converter.convert_to_markdown(
-                    page_data["content"], 
-                    page_data,
-                    strip_html=strip_html,
+            if last_update:
+                logger.info("Last update: %s", last_update)
+                since_date = datetime.fromisoformat(last_update.replace("Z", "+00:00"))
+                recent_changes = client.get_recent_changes(since=since_date, limit=500)
+                logger.info("Found %d recent changes", len(recent_changes))
+            else:
+                logger.info("First run - fetching all pages")
+                all_pages = fetch_all_pages(client)
+                recent_changes = [
+                    {"pageid": page["pageid"], "title": page["title"]} for page in all_pages
+                ]
+
+            filtered_changes = filter_to_target_language(recent_changes)
+            if len(filtered_changes) != len(recent_changes):
+                logger.info(
+                    "Filtered %d non-target recent changes",
+                    len(recent_changes) - len(filtered_changes),
                 )
-                
-                # Save the page
-                file_path = storage.save_page(page_data, markdown_content)
-                
-                # Add to saved pages list
-                saved_page = {
-                    "page_id": page_data["pageid"],
-                    "title": page_data["title"],
-                    "url": page_data["url"],
-                    "category": storage._extract_category(page_data["title"]),
-                    "last_modified": page_data["lastmodified"],
-                    "file_path": file_path,
-                    "slug": storage._title_to_filename(page_data["title"])
-                }
-                saved_pages.append(saved_page)
 
-                if search_index:
-                    search_index.index_page(
-                        slug=saved_page["slug"],
-                        title=saved_page["title"],
-                        content=markdown_content,
-                        category=saved_page["category"],
-                        url=saved_page["url"],
-                        last_modified=saved_page["last_modified"],
-                    )
+            if not filtered_changes:
+                logger.info("No changes found")
+                return 0
 
-            except Exception as e:
-                logger.error(f"Error processing page {page_data.get('title', 'Unknown')}: {e}")
-                continue
-        
-        # Update index with new pages
-        existing_pages = storage.get_all_pages()
-        existing_by_id = {page["page_id"]: page for page in existing_pages}
-        
-        # Update existing pages and add new ones
-        for saved_page in saved_pages:
-            existing_by_id[saved_page["page_id"]] = saved_page
-        
-        # Update index
-        storage.update_index(list(existing_by_id.values()))
-        
-        # Build llms.txt files
+            page_ids = [change["pageid"] for change in filtered_changes]
+            pages_with_content = fetch_page_contents(client, page_ids)
+
+        saved_pages, _ = _process_and_save_pages(
+            pages_with_content,
+            storage,
+            converter,
+            search_index,
+            strip_html=strip_html,
+            show_progress=False,
+        )
+
+        merged_pages = _merge_pages_by_slug(storage.get_all_pages(), saved_pages)
+        storage.update_index(merged_pages)
+
         logger.info("Building llms.txt files...")
         storage.build_llms_txt()
         storage.build_llms_full_txt(compress=True)
-        
-        logger.info(f"Incremental sync completed. Processed {len(saved_pages)} pages.")
+
+        logger.info("Incremental sync completed. Processed %d pages.", len(saved_pages))
         return len(saved_pages)
-        
-    except Exception as e:
-        logger.error(f"Incremental synchronization failed: {e}")
+    except Exception as exc:
+        logger.error("Incremental synchronization failed: %s", exc)
         raise
     finally:
-        client.close()
+        if search_index is not None:
+            search_index.close()
 
 
-def main():
-    """Main entry point."""
-    import argparse
-    
+def main() -> None:
     strip_html_disabled_env = os.getenv("DISABLE_STRIP_HTML", "").lower() in ("1", "true", "yes")
 
     parser = argparse.ArgumentParser(description="Sync Alliance documentation")
-    parser.add_argument("--incremental", action="store_true", 
-                       help="Perform incremental sync (only changed pages)")
-    parser.add_argument("--verbose", "-v", action="store_true",
-                       help="Enable verbose logging")
+    parser.add_argument(
+        "--incremental",
+        action="store_true",
+        help="Perform incremental sync (only changed pages)",
+    )
+    parser.add_argument("--verbose", "-v", action="store_true", help="Enable verbose logging")
     parser.add_argument(
         "--no-strip-html",
         action="store_true",
@@ -475,38 +454,22 @@ def main():
     )
 
     args = parser.parse_args()
+    _configure_logging(verbose=args.verbose)
     strip_html = not (strip_html_disabled_env or args.no_strip_html)
-    
-    if args.verbose:
-        logging.getLogger().setLevel(logging.DEBUG)
-    
+
+    sync_fn = sync_incremental if args.incremental else sync_documentation
     try:
-        if args.incremental:
-            result = asyncio.run(
-                sync_incremental(
-                    enable_index=not args.no_index,
-                    rebuild_index=args.rebuild_index,
-                    index_dir=args.index_dir,
-                    rebuild_all=args.rebuild_all,
-                    strip_html=strip_html,
-                )
-            )
-        else:
-            result = asyncio.run(
-                sync_documentation(
-                    enable_index=not args.no_index,
-                    rebuild_index=args.rebuild_index,
-                    index_dir=args.index_dir,
-                    rebuild_all=args.rebuild_all,
-                    strip_html=strip_html,
-                )
-            )
-        
+        result = sync_fn(
+            enable_index=not args.no_index,
+            rebuild_index=args.rebuild_index,
+            index_dir=args.index_dir,
+            rebuild_all=args.rebuild_all,
+            strip_html=strip_html,
+        )
         print(f"Sync completed successfully. Processed {result} pages.")
         sys.exit(0)
-        
-    except Exception as e:
-        logger.error(f"Sync failed: {e}")
+    except Exception as exc:
+        logger.error("Sync failed: %s", exc)
         sys.exit(1)
 
 

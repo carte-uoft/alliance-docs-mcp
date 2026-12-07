@@ -1,58 +1,42 @@
-# flyctl launch added from .gitignore
+# Git and tests
+.git
+.github
+tests
+
 # Python
 **/__pycache__
 **/*.py[cod]
 **/*$py.class
 **/*.so
-**/.Python
-**/build
-**/develop-eggs
-**/dist
-**/downloads
-**/eggs
-**/.eggs
-**/lib
-**/lib64
-**/parts
-**/sdist
-**/var
-**/wheels
-**/*.egg-info
-**/.installed.cfg
-**/*.egg
-**/MANIFEST
+.Python
+build
+develop-eggs
+dist
+eggs
+.eggs
+*.egg-info
+.pytest_cache
+.ruff_cache
 
-# Virtual environments
+# Virtual environments and caches
 **/.env
 **/.venv
 **/env
 **/venv
-**/ENV
-**/env.bak
-**/venv.bak
+.uv-cache
 
-# IDE
+# IDE / OS
 **/.vscode
 **/.idea
+**/.cursor
 **/*.swp
 **/*.swo
-
-# OS
 **/.DS_Store
 **/Thumbs.db
 
-# Project specific
+# Runtime / generated artifacts
 **/sync.log
 **/logs
 **/*.log
-
-# flyctl launch added from .pytest_cache/.gitignore
-# Created by pytest automatically.
-.pytest_cache/**/*
-
-# flyctl launch added from .uv-cache/.gitignore
-.uv-cache/**/*
-
-# flyctl launch added from .venv/.gitignore
-.venv/**/*
+docs/search_index
 fly.toml

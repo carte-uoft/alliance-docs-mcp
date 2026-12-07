@@ -1,12 +1,15 @@
-"""FastMCP server for Alliance documentation."""
+"""FastMCP server for Digital Research Alliance of Canada documentation."""
 
+from __future__ import annotations
+
+import asyncio
 import gzip
 import logging
 import os
-import threading
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
-from typing import Annotated, List, Optional
+from typing import Annotated, Any
 
 from fastmcp import FastMCP
 from fastmcp.exceptions import ResourceError, ToolError
@@ -22,15 +25,14 @@ from .storage import DocumentationStorage
 
 logger = logging.getLogger(__name__)
 
+_READ_ONLY = ToolAnnotations(readOnlyHint=True, idempotentHint=True)
+
 
 def _discover_docs_directory() -> Path:
-    """Determine the directory that contains mirrored documentation files."""
-    configured_docs_dir = os.getenv("DOCS_DIR")
-    candidates = []
-
-    if configured_docs_dir:
-        configured_path = Path(configured_docs_dir)
-        candidates.append(configured_path)
+    """Locate the directory containing mirrored documentation files."""
+    candidates: list[Path] = []
+    if configured := os.getenv("DOCS_DIR"):
+        candidates.append(Path(configured))
 
     module_path = Path(__file__).resolve()
     candidates.extend(
@@ -43,24 +45,22 @@ def _discover_docs_directory() -> Path:
     )
 
     for candidate in candidates:
-        if candidate and candidate.is_dir():
+        if candidate.is_dir():
             return candidate.resolve()
 
-    raise FileNotFoundError(
-        "Documentation directory not found. Set DOCS_DIR environment variable to the docs path."
-    )
+    raise FileNotFoundError("Documentation directory not found. Set DOCS_DIR to the docs path.")
 
 
 @dataclass
 class ServerState:
-    """Runtime state built once at server startup."""
+    """Runtime state initialized once at server startup."""
 
-    docs_path: Path
+    docs_path: Path | None
     storage: DocumentationStorage | None
     search_index: SearchIndex | None
 
 
-# Module-level state, populated by the lifespan. Tools and resources read these.
+# Populated by app_lifespan; tools and resources read from these.
 docs_path: Path | None = None
 storage: DocumentationStorage | None = None
 search_index: SearchIndex | None = None
@@ -70,29 +70,28 @@ def _env_flag(name: str) -> bool:
     return os.getenv(name, "").lower() in ("1", "true", "yes")
 
 
-def _build_search_index(resolved_docs_path: Path, doc_storage: DocumentationStorage):
+def _build_search_index(
+    resolved_docs_path: Path, doc_storage: DocumentationStorage
+) -> SearchIndex | None:
     if _env_flag("DISABLE_SEARCH_INDEX"):
         logger.info("Search index disabled via DISABLE_SEARCH_INDEX")
         return None
     try:
-        index_dir = Path(
-            os.getenv("SEARCH_INDEX_DIR", resolved_docs_path / "search_index")
-        )
-        index = SearchIndex(index_dir)
-        if index.is_empty():
-            logger.info("Search index is empty, populating from documentation...")
-            count = index.populate_from_storage(doc_storage)
-            logger.info("Populated search index with %s pages", count)
-        return index
+        index_dir = Path(os.getenv("SEARCH_INDEX_DIR", resolved_docs_path / "search_index"))
+        idx = SearchIndex(index_dir)
+        if idx.is_empty():
+            count = idx.populate_from_storage(doc_storage)
+            logger.info("Populated search index with %d pages", count)
+        return idx
     except Exception as exc:  # pragma: no cover - defensive initialization
-        logger.warning("Search index unavailable, using title search: %s", exc)
+        logger.warning("Search index unavailable, falling back to file search: %s", exc)
         return None
 
 
 def build_state() -> ServerState:
-    """Discover docs and build indexes. Called once by the lifespan."""
+    """Discover docs and build runtime indexes."""
     resolved = _discover_docs_directory()
-    doc_storage = DocumentationStorage(str(resolved))
+    doc_storage = DocumentationStorage(resolved)
     return ServerState(
         docs_path=resolved,
         storage=doc_storage,
@@ -109,66 +108,58 @@ def _apply_state(state: ServerState) -> None:
 
 @lifespan
 async def app_lifespan(server):
-    """Make the server reachable immediately, then build the search index in
-    the background.
-
-    Uvicorn does not open the listening socket until this startup hook returns,
-    so any heavy work done here (notably the full Whoosh index build on a fresh
-    machine) delays the port bind and can outrun the platform's deploy /
-    health-check timeout. Tools and resources already degrade gracefully when
-    ``search_index`` is ``None`` (they fall back to title/file search), so we
-    publish the lightweight state synchronously and let the index populate
-    behind a ready, healthy server.
-    """
-    resolved = _discover_docs_directory()
-    doc_storage = DocumentationStorage(str(resolved))
-    _apply_state(
-        ServerState(docs_path=resolved, storage=doc_storage, search_index=None)
-    )
-    logger.info(
-        "Alliance Docs MCP server reachable; building search index in background"
-    )
-
-    def _build_index_in_background() -> None:
-        global search_index
-        try:
-            search_index = _build_search_index(resolved, doc_storage)
-            logger.info("Search index ready")
-        except Exception as exc:  # never let index build crash the server
-            logger.warning("Background search index build failed: %s", exc)
-
-    threading.Thread(
-        target=_build_index_in_background, name="search-index-build", daemon=True
-    ).start()
-
+    """Initialize storage and search index on startup, closing the index on shutdown."""
+    state = await asyncio.to_thread(build_state)
+    _apply_state(state)
+    logger.info("Alliance Docs MCP server ready (docs=%s)", state.docs_path)
     try:
         yield {}
     finally:
-        pass
+        if state.search_index is not None:
+            state.search_index.close()
 
 
 mcp = FastMCP("Alliance Docs", lifespan=app_lifespan)
 
 
+def _require_storage(error_cls: type[Exception] = ToolError) -> DocumentationStorage:
+    if storage is None:
+        raise error_cls("Documentation storage is not initialized")
+    return storage
+
+
+def _format_timestamp(value: Any) -> str | None:
+    if isinstance(value, datetime):
+        return value.isoformat()
+    return value
+
+
+def _to_page_summary(page: dict[str, Any]) -> PageSummary:
+    return PageSummary(
+        title=page.get("title"),
+        url=page.get("url"),
+        category=page.get("category"),
+        slug=page.get("slug"),
+        last_modified=page.get("last_modified"),
+    )
+
+
 def _resolve_page_path(file_path: str) -> Path:
-    """Resolve a page path to an absolute location on disk."""
-    path_obj = Path(file_path)
-
-    if path_obj.is_absolute():
-        return path_obj
-
-    # Allow paths that already include the docs/ prefix
-    if path_obj.parts and path_obj.parts[0] == "docs":
-        path_obj = Path(*path_obj.parts[1:])
-
-    candidate = docs_path / path_obj
-    return candidate.resolve()
+    if storage is not None and hasattr(storage, "resolve_page_path"):
+        return storage.resolve_page_path(file_path)
+    path = Path(file_path)
+    if path.is_absolute():
+        return path
+    if path.parts and path.parts[0] == "docs":
+        path = Path(*path.parts[1:])
+    return (docs_path / path).resolve() if docs_path else path.resolve()
 
 
 @mcp.resource("alliance-docs://page/{slug}", mime_type="text/markdown")
 def page_resource(slug: str) -> str:
-    """Return the markdown content of a documentation page, loaded on demand."""
-    page = storage.get_page_by_slug(slug)
+    """Return the markdown content of a documentation page."""
+    doc_storage = _require_storage(ResourceError)
+    page = doc_storage.get_page_by_slug(slug)
     if not page:
         raise ResourceError(f"Page not found: {slug}")
 
@@ -177,14 +168,15 @@ def page_resource(slug: str) -> str:
         raise ResourceError(f"Page file missing on disk: {slug}")
 
     if absolute_path.suffix == ".gz":
-        with gzip.open(absolute_path, "rt", encoding="utf-8") as handle:
-            return handle.read()
+        with gzip.open(absolute_path, "rt", encoding="utf-8") as fh:
+            return fh.read()
     return absolute_path.read_text(encoding="utf-8")
 
 
 @mcp.resource("alliance-docs://pages", mime_type="application/json")
-def pages_index() -> list[dict]:
+def pages_index() -> list[dict[str, Any]]:
     """Discovery index: every page's slug, title, url, and category."""
+    doc_storage = _require_storage(ResourceError)
     return [
         PageIndexEntry(
             slug=page["slug"],
@@ -192,22 +184,29 @@ def pages_index() -> list[dict]:
             url=page.get("url"),
             category=page.get("category"),
         ).model_dump()
-        for page in storage.get_all_pages()
+        for page in doc_storage.get_all_pages()
     ]
 
 
-async def _search_docs_impl(
-    query: str,
-    category: Optional[str] = None,
-    limit: int = 20,
-    search_content: bool = True,
-    fuzzy: bool = False,
-) -> List[SearchHit]:
-    """Core search implementation used by the MCP tool and tests."""
-    if search_content and search_index:
+@mcp.tool(annotations=_READ_ONLY)
+async def search_docs(
+    query: Annotated[str, Field(description="Search terms to look for.")],
+    category: Annotated[str | None, Field(description="Restrict results to this category.")] = None,
+    limit: Annotated[int, Field(ge=1, description="Maximum number of results.")] = 20,
+    search_content: Annotated[
+        bool, Field(description="Search full page content, not just titles.")
+    ] = True,
+    fuzzy: Annotated[bool, Field(description="Allow approximate (fuzzy) matches.")] = False,
+) -> list[SearchHit]:
+    """Search documentation using the full-text index with file-search fallback."""
+    doc_storage = _require_storage()
+    if limit <= 0 or not query.strip():
+        return []
+
+    if search_content and search_index is not None:
         try:
-            hits = search_index.search(
-                query, category=category, limit=limit, fuzzy=fuzzy
+            hits = await asyncio.to_thread(
+                search_index.search, query, category=category, limit=limit, fuzzy=fuzzy
             )
             return [
                 SearchHit(
@@ -215,151 +214,114 @@ async def _search_docs_impl(
                     url=hit.get("url"),
                     category=hit.get("category"),
                     slug=hit.get("slug"),
-                    last_modified=(
-                        hit["last_modified"].isoformat()
-                        if hit.get("last_modified") is not None
-                        else None
-                    ),
+                    last_modified=_format_timestamp(hit.get("last_modified")),
                     score=hit.get("score"),
                     snippet=hit.get("highlights"),
-                    highlights=hit.get("highlights"),
                 )
                 for hit in hits
             ]
         except SearchIndexUnavailable:
-            logger.warning("Search index unavailable, using file-based search")
+            logger.warning("Search index unavailable, falling back to file search")
         except Exception as exc:
             logger.error("Full-text search failed: %s", exc, exc_info=True)
             raise ToolError(f"Search failed: {exc}") from exc
 
     try:
-        pages = storage.search_pages(query, category)
+        pages = await asyncio.to_thread(doc_storage.search_pages, query, category, search_content)
     except Exception as exc:
         logger.error("File-based search failed: %s", exc, exc_info=True)
         raise ToolError(f"Search failed: {exc}") from exc
 
     return [
         SearchHit(
-            title=page["title"],
-            url=page["url"],
-            category=page["category"],
-            slug=page["slug"],
-            last_modified=page["last_modified"],
+            title=page.get("title"),
+            url=page.get("url"),
+            category=page.get("category"),
+            slug=page.get("slug"),
+            last_modified=page.get("last_modified"),
         )
         for page in pages[:limit]
     ]
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True))
-async def search_docs(
-    query: Annotated[str, Field(description="Search terms to look for.")],
-    category: Annotated[
-        Optional[str], Field(description="Restrict results to this category.")
-    ] = None,
-    limit: Annotated[int, Field(description="Maximum number of results.")] = 20,
-    search_content: Annotated[
-        bool, Field(description="Search full page content, not just titles.")
-    ] = True,
-    fuzzy: Annotated[
-        bool, Field(description="Allow approximate (fuzzy) matches.")
-    ] = False,
-) -> List[SearchHit]:
-    """Search documentation with optional full-text index and relevance ranking.
-
-    Returns an empty list when nothing matches; raises on backend failure.
-    """
-    return await _search_docs_impl(query, category, limit, search_content, fuzzy)
-
-
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True))
-async def list_categories() -> List[str]:
+@mcp.tool(annotations=_READ_ONLY)
+async def list_categories() -> list[str]:
     """List all available documentation categories."""
-    return storage.get_categories()
+    return _require_storage().get_categories()
 
 
-def _heuristic_related(page: dict, limit: int) -> List[RelatedPage]:
-    """Lightweight heuristic fallback for related pages."""
-    base_tokens = set((page.get("title", "") or "").lower().split())
-    candidates = []
+def _heuristic_related(
+    doc_storage: DocumentationStorage, page: dict[str, Any], limit: int
+) -> list[RelatedPage]:
+    """Title-token and category fallback when content similarity is unavailable."""
+    base_tokens = set((page.get("title") or "").lower().split())
+    base_slug = page.get("slug")
+    base_category = page.get("category")
+    candidates: list[tuple[int, dict[str, Any]]] = []
 
-    for candidate in storage.get_all_pages():
-        if candidate.get("slug") == page.get("slug"):
+    for candidate in doc_storage.get_all_pages():
+        if candidate.get("slug") == base_slug:
             continue
-
-        score = 0
-        if candidate.get("category") == page.get("category"):
-            score += 2
-        candidate_tokens = set((candidate.get("title", "") or "").lower().split())
-        score += len(base_tokens.intersection(candidate_tokens))
-
+        score = 2 if candidate.get("category") == base_category else 0
+        score += len(base_tokens & set((candidate.get("title") or "").lower().split()))
         if score > 0:
             candidates.append((score, candidate))
 
     candidates.sort(key=lambda item: item[0], reverse=True)
     return [
         RelatedPage(
-            title=candidate["title"],
-            url=candidate["url"],
-            category=candidate["category"],
-            slug=candidate["slug"],
+            title=candidate.get("title"),
+            url=candidate.get("url"),
+            category=candidate.get("category"),
+            slug=candidate.get("slug"),
+            last_modified=candidate.get("last_modified"),
             score=float(score),
         )
         for score, candidate in candidates[:limit]
     ]
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True))
+@mcp.tool(annotations=_READ_ONLY)
 async def get_page_by_title(
     title: Annotated[str, Field(description="Exact page title to look up.")],
-) -> Optional[PageSummary]:
-    """Find a page by exact title. Returns None when no page matches."""
-    for page in storage.search_pages(title):
-        if page["title"].lower() == title.lower():
-            return PageSummary(
-                title=page["title"],
-                url=page["url"],
-                category=page["category"],
-                slug=page["slug"],
-                last_modified=page["last_modified"],
-            )
-    return None
-
-
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True))
-async def list_recent_updates(
-    limit: Annotated[int, Field(description="Maximum number of pages.")] = 10,
-) -> List[PageSummary]:
-    """List recently updated pages."""
-    return [
-        PageSummary(
-            title=page["title"],
-            url=page["url"],
-            category=page["category"],
-            slug=page["slug"],
-            last_modified=page["last_modified"],
+) -> PageSummary | None:
+    """Find a page by exact title (case-insensitive). Returns None if not found."""
+    doc_storage = _require_storage()
+    if hasattr(doc_storage, "get_page_by_title"):
+        page = doc_storage.get_page_by_title(title)
+    else:
+        target = title.lower()
+        page = next(
+            (p for p in doc_storage.get_all_pages() if p.get("title", "").lower() == target),
+            None,
         )
-        for page in storage.get_recent_pages(limit)
-    ]
+    return _to_page_summary(page) if page else None
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True))
+@mcp.tool(annotations=_READ_ONLY)
+async def list_recent_updates(
+    limit: Annotated[int, Field(ge=1, description="Maximum number of pages.")] = 10,
+) -> list[PageSummary]:
+    """List recently updated pages."""
+    return [_to_page_summary(page) for page in _require_storage().get_recent_pages(limit)]
+
+
+@mcp.tool(annotations=_READ_ONLY)
 async def find_related_pages(
     slug: Annotated[str, Field(description="Slug of the page to find relations for.")],
-    limit: Annotated[int, Field(description="Maximum number of related pages.")] = 5,
-) -> List[RelatedPage]:
-    """Find related pages via content similarity, with heuristic fallback."""
-    return await _find_related_pages_impl(slug, limit)
-
-
-async def _find_related_pages_impl(slug: str, limit: int = 5) -> List[RelatedPage]:
-    """Core related-pages implementation for tool and tests."""
-    page = storage.get_page_by_slug(slug)
+    limit: Annotated[int, Field(ge=1, description="Maximum number of related pages.")] = 5,
+) -> list[RelatedPage]:
+    """Find related pages via content similarity, falling back to title/category overlap."""
+    doc_storage = _require_storage()
+    page = doc_storage.get_page_by_slug(slug)
     if not page:
         raise ToolError(f"Page not found: {slug}")
+    if limit <= 0:
+        return []
 
-    if search_index:
+    if search_index is not None:
         try:
-            results = search_index.more_like_this(slug, limit=limit)
+            results = await asyncio.to_thread(search_index.more_like_this, slug, limit=limit)
             if results:
                 return [
                     RelatedPage(
@@ -368,11 +330,7 @@ async def _find_related_pages_impl(slug: str, limit: int = 5) -> List[RelatedPag
                         category=hit.get("category"),
                         slug=hit.get("slug"),
                         score=hit.get("score"),
-                        last_modified=(
-                            hit["last_modified"].isoformat()
-                            if hit.get("last_modified") is not None
-                            else None
-                        ),
+                        last_modified=_format_timestamp(hit.get("last_modified")),
                     )
                     for hit in results
                 ]
@@ -381,58 +339,51 @@ async def _find_related_pages_impl(slug: str, limit: int = 5) -> List[RelatedPag
         except Exception as exc:
             logger.error("Related lookup error for %s: %s", slug, exc, exc_info=True)
 
-    return _heuristic_related(page, limit)
+    return _heuristic_related(doc_storage, page, limit)
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True))
+@mcp.tool(annotations=_READ_ONLY)
 async def get_page_info(
     slug: Annotated[str, Field(description="Slug of the page.")],
 ) -> PageInfo:
-    """Get detailed metadata about a page. Raises if the page does not exist."""
-    page_data = storage.get_page_by_slug(slug)
+    """Get detailed metadata for a page."""
+    doc_storage = _require_storage()
+    page_data = doc_storage.get_page_by_slug(slug)
     if not page_data:
         raise ToolError(f"Page not found: {slug}")
 
-    page_content = storage.load_page(page_data["file_path"])
+    page_content = await asyncio.to_thread(doc_storage.load_page, page_data["file_path"])
     if not page_content:
         raise ToolError(f"Could not load page: {slug}")
 
     return PageInfo(
-        title=page_data["title"],
-        url=page_data["url"],
-        category=page_data["category"],
-        slug=page_data["slug"],
-        last_modified=page_data["last_modified"],
-        page_id=page_data["page_id"],
+        title=page_data.get("title"),
+        url=page_data.get("url"),
+        category=page_data.get("category"),
+        slug=page_data.get("slug"),
+        last_modified=page_data.get("last_modified"),
+        page_id=page_data.get("page_id"),
         metadata=page_content["metadata"],
     )
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True))
-async def list_all_pages() -> List[PageSummary]:
+@mcp.tool(annotations=_READ_ONLY)
+async def list_all_pages() -> list[PageSummary]:
     """List all available documentation pages."""
-    return [
-        PageSummary(
-            title=page["title"],
-            url=page["url"],
-            category=page["category"],
-            slug=page["slug"],
-            last_modified=page["last_modified"],
-        )
-        for page in storage.get_all_pages()
-    ]
+    return [_to_page_summary(page) for page in _require_storage().get_all_pages()]
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True))
+@mcp.tool(annotations=_READ_ONLY)
 async def get_page_content(
     slug: Annotated[str, Field(description="Slug of the page (filename stem).")],
 ) -> str:
-    """Get the full markdown content of a page. Raises if the page does not exist."""
-    page_data = storage.get_page_by_slug(slug)
+    """Get the full markdown content of a page."""
+    doc_storage = _require_storage()
+    page_data = doc_storage.get_page_by_slug(slug)
     if not page_data:
         raise ToolError(f"Page not found: {slug}")
 
-    page_content = storage.load_page(page_data["file_path"])
+    page_content = await asyncio.to_thread(doc_storage.load_page, page_data["file_path"])
     if not page_content:
         raise ToolError(f"Could not load page: {slug}")
 
@@ -441,196 +392,113 @@ async def get_page_content(
 
 # MCP Prompts
 
+
 @mcp.prompt(
     name="documentation_search_guide",
     description="Guide for effectively searching Alliance documentation",
-    tags=["search", "documentation"]
+    tags={"search", "documentation"},
 )
-def documentation_search_guide(query: str, category: Optional[str] = None) -> str:
-    """Generate a prompt template for searching documentation.
-    
-    Args:
-        query: The user's search query
-        category: Optional category filter
-    """
-    prompt = f"""Search the Alliance documentation for information about: {query}
-
-Use the search_docs tool to find relevant documentation pages. When searching:
-- Use the query parameter: "{query}"
-"""
-    
-    if category:
-        prompt += f"- Filter results by category: {category}\n"
-    else:
-        prompt += "- Consider filtering by category if you get too many results\n"
-    
-    prompt += """- Review the search results, paying attention to:
-  * Relevance scores (higher scores indicate better matches)
-  * Highlighted snippets showing where the query matches
-  * Categories to understand the context of each result
-
-If you find relevant pages, use get_page_content to read the full content for detailed information.
-If the search returns many results, consider using a category filter or refining the query."""
-    
-    return prompt
+def documentation_search_guide(query: str, category: str | None = None) -> str:
+    """Prompt guiding a search across Alliance documentation."""
+    filter_note = (
+        f'- Filter by category: "{category}"'
+        if category
+        else "- Add a category filter if results are too broad"
+    )
+    return (
+        f"Search the Alliance documentation for: {query}\n\n"
+        f'1. Call `search_docs(query="{query}"'
+        + (f', category="{category}"' if category else "")
+        + ").\n"
+        f"{filter_note}\n"
+        "2. Check relevance scores, snippets, and categories to pick the best matches.\n"
+        "3. Call `get_page_content` on relevant slugs to read the full pages."
+    )
 
 
 @mcp.prompt(
     name="technical_question_template",
     description="Template for answering technical questions using documentation",
-    tags=["technical", "question", "documentation"]
+    tags={"technical", "question", "documentation"},
 )
-def technical_question_template(question: str, context: Optional[str] = None) -> str:
-    """Generate a prompt template for answering technical questions.
-    
-    Args:
-        question: The technical question to answer
-        context: Additional context about what the user is trying to accomplish
-    """
-    prompt = f"""Answer this technical question using the Alliance documentation: {question}
-"""
-    
-    if context:
-        prompt += f"\nContext: {context}\n"
-    
-    prompt += """
-Follow these steps:
-1. Use search_docs to find relevant documentation pages related to the question
-2. Review the search results and identify the most relevant pages
-3. Use get_page_content to read the full content of relevant pages
-4. If you find a specific page that seems directly relevant, use find_related_pages to discover additional related documentation
-5. Synthesize information from multiple sources to provide a comprehensive answer
-
-Focus on:
-- Practical steps and procedures from the documentation
-- Specific configurations, commands, or code examples
-- Any prerequisites or requirements mentioned
-- Related topics that might be helpful"""
-    
-    return prompt
+def technical_question_template(question: str, context: str | None = None) -> str:
+    """Prompt guiding a documentation-backed technical answer."""
+    ctx_line = f"\nContext: {context}\n" if context else "\n"
+    return (
+        f"Answer this technical question using the Alliance documentation: {question}"
+        f"{ctx_line}\n"
+        "1. Call `search_docs` to locate relevant pages.\n"
+        "2. Read the top matches with `get_page_content`.\n"
+        "3. Use `find_related_pages` on key pages to catch prerequisites or companion guides.\n"
+        "4. Synthesize a concrete answer with commands, configs, and caveats from the docs."
+    )
 
 
 @mcp.prompt(
     name="category_exploration_guide",
     description="Guide for exploring documentation by category",
-    tags=["category", "exploration", "documentation"]
+    tags={"category", "exploration", "documentation"},
 )
-def category_exploration_guide(category: str, purpose: Optional[str] = None) -> str:
-    """Generate a prompt template for exploring documentation by category.
-    
-    Args:
-        category: The category to explore
-        purpose: What the user is trying to accomplish
-    """
-    prompt = f"""Explore the Alliance documentation in the "{category}" category.
-"""
-    
-    if purpose:
-        prompt += f"\nPurpose: {purpose}\n"
-    
-    prompt += f"""
-Available categories include: Getting Started, Technical Reference, User Guide, and others.
-
-To explore the {category} category:
-1. Use list_categories to see all available categories (if needed)
-2. Use search_docs with category="{category}" to find pages within this category
-3. Review the results to understand what documentation is available
-4. Use get_page_content to read specific pages of interest
-5. Use find_related_pages to discover additional related content
-
-Common categories:
-- Getting Started: For new users learning the basics
-- Technical Reference: Technical specifications and detailed information
-- User Guide: Step-by-step guides and tutorials"""
-    
-    return prompt
+def category_exploration_guide(category: str, purpose: str | None = None) -> str:
+    """Prompt guiding exploration of a documentation category."""
+    purpose_line = f"\nPurpose: {purpose}\n" if purpose else "\n"
+    return (
+        f'Explore the "{category}" category in the Alliance documentation.'
+        f"{purpose_line}\n"
+        "1. Call `list_categories` if you need to confirm exact category names.\n"
+        f'2. Call `search_docs` with `category="{category}"` (or `list_all_pages`) to inspect pages.\n'
+        "3. Use `get_page_content` and `find_related_pages` to read the most relevant entries."
+    )
 
 
 @mcp.prompt(
     name="related_content_discovery",
     description="Guide for finding related documentation pages",
-    tags=["related", "discovery", "documentation"]
+    tags={"related", "discovery", "documentation"},
 )
-def related_content_discovery(topic: str, goal: Optional[str] = None) -> str:
-    """Generate a prompt template for finding related documentation.
-    
-    Args:
-        topic: The topic or page slug to find related content for
-        goal: The user's goal (learning, troubleshooting, etc.)
-    """
-    prompt = f"""Find documentation pages related to: {topic}
-"""
-    
-    if goal:
-        prompt += f"\nGoal: {goal}\n"
-    
-    prompt += """
-To discover related content:
-1. First, use search_docs or get_page_by_title to find the main page about this topic
-2. Once you have the page slug, use find_related_pages to discover related documentation
-3. Review the similarity scores:
-   - Higher scores (closer to 1.0) indicate more closely related content
-   - Scores above 0.7 typically indicate highly relevant related pages
-4. Use get_page_content to read the related pages for additional context
-5. You can also combine related pages with additional searches to build a comprehensive understanding
-
-Related pages are useful when:
-- You want to explore a topic in depth
-- You're learning about a subject and want to see related concepts
-- You're troubleshooting and need to understand related systems or procedures"""
-    
-    return prompt
+def related_content_discovery(topic: str, goal: str | None = None) -> str:
+    """Prompt guiding related-page discovery."""
+    goal_line = f"\nGoal: {goal}\n" if goal else "\n"
+    return (
+        f"Find documentation pages related to: {topic}"
+        f"{goal_line}\n"
+        "1. Find the starting page slug via `search_docs` or `get_page_by_title`.\n"
+        "2. Call `find_related_pages(slug=...)` to rank related pages by content similarity "
+        "(higher scores indicate stronger overlap).\n"
+        "3. Read relevant matches with `get_page_content`."
+    )
 
 
 @mcp.prompt(
     name="getting_started_helper",
     description="Template for helping new users get started",
-    tags=["getting-started", "onboarding", "documentation"]
+    tags={"getting-started", "onboarding", "documentation"},
 )
 def getting_started_helper(use_case: str) -> str:
-    """Generate a prompt template for helping new users get started.
-    
-    Args:
-        use_case: What the user wants to do (e.g., "set up account", "run first job", "install software")
-    """
-    prompt = f"""Help a new user get started with: {use_case}
-
-The Alliance documentation includes a "Getting Started" category with guides for new users.
-
-Follow these steps:
-1. Use list_categories to confirm available categories
-2. Search in the "Getting Started" category using: search_docs(query="{use_case}", category="Getting Started")
-3. Also check list_recent_updates to see if there are recent updates to getting started documentation
-4. Review the results and use get_page_content to read relevant getting started guides
-5. Use find_related_pages to discover additional helpful documentation
-
-Common getting started topics include:
-- Setting up an account and authentication
-- Connecting to systems via SSH
-- Running your first job
-- Installing software
-- Understanding the file system structure
-- Learning about available systems and resources
-
-Provide clear, step-by-step guidance based on the documentation found."""
-    
-    return prompt
+    """Prompt guiding onboarding help for new Alliance users."""
+    return (
+        f"Help a new user get started with: {use_case}\n\n"
+        f'1. Call `search_docs(query="{use_case}", category="Getting Started")`.\n'
+        "2. Check `list_recent_updates` for recent onboarding changes.\n"
+        "3. Read matching guides with `get_page_content` and follow up with `find_related_pages`.\n"
+        "4. Give clear, step-by-step instructions grounded in the documentation."
+    )
 
 
 @mcp.custom_route("/health", methods=["GET"])
 async def health_check(request: Request) -> PlainTextResponse:
-    """Simple health endpoint for platform probes."""
+    """Liveness probe endpoint."""
     return PlainTextResponse("ok")
 
 
 @mcp.custom_route("/", methods=["GET"])
 async def root(request: Request) -> PlainTextResponse:
-    """Return a basic status message for root requests."""
-    return PlainTextResponse("Alliance Docs MCP server is running. Try /health for probe status.")
+    """Basic status response."""
+    return PlainTextResponse("Alliance Docs MCP server is running. Check /health for status.")
 
 
-def main():
-    """Run the MCP server over stdio (local development)."""
+def main() -> None:
+    """Run the MCP server over stdio for local development."""
     import argparse
 
     parser = argparse.ArgumentParser(description="Alliance Docs MCP Server")

@@ -3,26 +3,42 @@ name: Manual Rebuild All Docs
 on:
   workflow_dispatch: {}
 
+permissions:
+  contents: write
+
 jobs:
   rebuild:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Configure Git author
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v6
         with:
-          python-version: "3.11"
+          python-version: "3.12"
 
-      - name: Sync dependencies
-        run: uv sync
-
-      - name: Rebuild docs and indexes
+      - name: Rebuild docs
         env:
           MEDIAWIKI_API_URL: ${{ secrets.MEDIAWIKI_API_URL }}
           USER_AGENT: ${{ secrets.USER_AGENT }}
           DOCS_DIR: ./docs
-        run: |
-          uv run python scripts/sync_docs.py --rebuild-all
+        run: uv run python scripts/sync_docs.py --rebuild-all --no-index
 
+      - name: Commit and push updates
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "$(git status --short docs)" ]; then
+            git add docs
+            git commit -m "chore: rebuild all docs"
+            git push
+          else
+            echo "No documentation changes detected."
+          fi
