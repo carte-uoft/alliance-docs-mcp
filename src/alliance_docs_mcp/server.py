@@ -14,7 +14,7 @@ from typing import Annotated, Any
 from fastmcp import FastMCP
 from fastmcp.exceptions import ResourceError, ToolError
 from fastmcp.server.lifespan import lifespan
-from mcp.types import ToolAnnotations
+from mcp_types import ToolAnnotations
 from pydantic import Field
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse
@@ -25,7 +25,7 @@ from .storage import DocumentationStorage
 
 logger = logging.getLogger(__name__)
 
-_READ_ONLY = ToolAnnotations(readOnlyHint=True, idempotentHint=True)
+_READ_ONLY = ToolAnnotations(read_only_hint=True, idempotent_hint=True)
 
 
 def _discover_docs_directory() -> Path:

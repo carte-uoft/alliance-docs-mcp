@@ -104,3 +104,13 @@ async def test_uninitialized_storage_raises_tool_error(monkeypatch):
     monkeypatch.setattr(server, "storage", None)
     with pytest.raises(ToolError):
         await server.list_categories()
+
+
+@pytest.mark.asyncio
+async def test_all_tools_registered_read_only_and_idempotent():
+    tools = await server.mcp.list_tools()
+    assert len(tools) == 8
+    for tool in tools:
+        assert tool.annotations is not None
+        assert tool.annotations.read_only_hint is True
+        assert tool.annotations.idempotent_hint is True
