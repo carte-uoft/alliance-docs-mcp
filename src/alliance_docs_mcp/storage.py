@@ -1,573 +1,398 @@
 """File storage and retrieval for mirrored documentation."""
 
+from __future__ import annotations
+
 import gzip
 import json
 import logging
+import re
 import shutil
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any
 
 import yaml
 
 logger = logging.getLogger(__name__)
 
+_INVALID_FILENAME_CHARS_RE = re.compile(r'[ /\\:*?"<>|_]+')
+_CATEGORY_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("getting", "started", "setup", "install"), "Getting Started"),
+    (("user", "guide", "tutorial"), "User Guide"),
+    (("api", "reference", "technical"), "Technical Reference"),
+    (("troubleshoot", "problem", "issue"), "Troubleshooting"),
+)
+
+
+def strip_language_suffix(title: str) -> str:
+    """Remove trailing English language markers like '/en' or '_en'."""
+    if not title:
+        return title
+    trimmed = title.strip()
+    lowered = trimmed.lower()
+    for suffix in ("/en", "_en"):
+        if lowered.endswith(suffix):
+            return trimmed[: -len(suffix)]
+    return trimmed
+
+
+def extract_category(title: str) -> str:
+    """Derive a documentation category from a page title."""
+    if ":" in title:
+        return title.split(":", 1)[0]
+    title_lower = title.lower()
+    for keywords, category in _CATEGORY_RULES:
+        if any(word in title_lower for word in keywords):
+            return category
+    return "General"
+
+
+def title_to_filename(title: str) -> str:
+    """Convert a page title to a filesystem-safe stem."""
+    cleaned = strip_language_suffix(title)
+    return _INVALID_FILENAME_CHARS_RE.sub("_", cleaned).strip("_")
+
+
+def parse_frontmatter(content: str) -> tuple[dict[str, Any], str]:
+    """Split optional YAML frontmatter from markdown content."""
+    if not content.startswith("---\n"):
+        return {}, content
+
+    lines = content.split("\n")
+    end_marker = next(
+        (i for i, line in enumerate(lines[1:], 1) if line.strip() == "---"),
+        None,
+    )
+    if end_marker is None:
+        return {}, content
+
+    raw_yaml = "\n".join(lines[1:end_marker])
+    try:
+        frontmatter = yaml.safe_load(raw_yaml) or {}
+        if not isinstance(frontmatter, dict):
+            frontmatter = {}
+    except yaml.YAMLError as exc:
+        logger.warning("Error parsing frontmatter: %s", exc)
+        frontmatter = {}
+
+    return frontmatter, "\n".join(lines[end_marker + 1 :])
+
 
 class DocumentationStorage:
-    """Handles storage and retrieval of mirrored documentation."""
-    
-    def __init__(self, docs_dir: str = "./docs", compress_threshold_mb: int = 10):
-        """Initialize the storage handler.
-        
-        Args:
-            docs_dir: Base directory for storing documentation
-            compress_threshold_mb: Minimum size (in MB) before markdown is gzip-compressed
-        """
+    """Handles storage, caching, and retrieval of mirrored documentation."""
+
+    def __init__(self, docs_dir: str | Path = "./docs", compress_threshold_mb: int = 10) -> None:
         self.docs_dir = Path(docs_dir)
         self.pages_dir = self.docs_dir / "pages"
         self.index_file = self.docs_dir / "index.json"
         self.compress_threshold_bytes = max(compress_threshold_mb, 0) * 1024 * 1024
-        
-        # Ensure directories exist
+
         self.docs_dir.mkdir(parents=True, exist_ok=True)
         self.pages_dir.mkdir(parents=True, exist_ok=True)
-    
-    def save_page(self, page_data: Dict, markdown_content: str) -> str:
-        """Save a page as a markdown file.
-        
-        Args:
-            page_data: Page metadata
-            markdown_content: Markdown content with frontmatter
-            
-        Returns:
-            Path to the saved file
-        """
-        # Normalize title for filenames and categorization
-        raw_title = page_data.get("title", "")
-        normalized_title = self._strip_language_suffix(raw_title)
 
-        # Create category directory
-        category = self._extract_category(normalized_title)
+        # Stat-keyed cache of index.json to avoid reparsing on every lookup.
+        self._index_cache_key: tuple[int, int] | None = None
+        self._index_cache: dict[str, Any] | None = None
+        self._by_slug: dict[str, dict[str, Any]] = {}
+        self._by_title: dict[str, dict[str, Any]] = {}
+
+    def resolve_page_path(self, file_path: str | Path) -> Path:
+        """Resolve a stored page path against docs_dir when relative."""
+        path = Path(file_path)
+        if path.is_absolute():
+            return path
+        if path.parts and path.parts[0] == "docs":
+            path = Path(*path.parts[1:])
+        return (self.docs_dir / path).resolve()
+
+    def save_page(self, page_data: dict[str, Any], markdown_content: str) -> str:
+        """Save a page as plain or gzipped markdown and return its path."""
+        normalized_title = strip_language_suffix(page_data.get("title", ""))
+        category = extract_category(normalized_title)
         category_dir = self.pages_dir / category
         category_dir.mkdir(parents=True, exist_ok=True)
-        
-        # Generate filename
-        filename = self._title_to_filename(normalized_title)
+
+        filename = title_to_filename(normalized_title)
         base_path = category_dir / f"{filename}.md"
-        file_path = base_path
-        encoded_content = markdown_content.encode("utf-8")
+        gz_path = base_path.with_suffix(".md.gz")
+
+        encoded = markdown_content.encode("utf-8")
         should_compress = (
-            self.compress_threshold_bytes > 0
-            and len(encoded_content) >= self.compress_threshold_bytes
+            self.compress_threshold_bytes > 0 and len(encoded) >= self.compress_threshold_bytes
         )
-        
-        if should_compress:
-            file_path = base_path.with_suffix(base_path.suffix + ".gz")
-        
-        # Remove stale variants (plain/compressed) before writing
-        for stale_path in (base_path, base_path.with_suffix(base_path.suffix + ".gz")):
-            if stale_path != file_path and stale_path.exists():
-                try:
-                    stale_path.unlink()
-                except Exception as exc:
-                    logger.warning(f"Unable to remove stale file {stale_path}: {exc}")
-        
-        # Write the markdown (possibly compressed) file
+        file_path = gz_path if should_compress else base_path
+
+        stale_path = base_path if should_compress else gz_path
+        try:
+            stale_path.unlink(missing_ok=True)
+        except OSError as exc:
+            logger.warning("Unable to remove stale file %s: %s", stale_path, exc)
+
         try:
             if should_compress:
-                with gzip.open(file_path, "wb") as f:
-                    f.write(encoded_content)
+                with gzip.open(file_path, "wb") as fh:
+                    fh.write(encoded)
                 logger.info(
-                    "Saved compressed page %s (%.2f MB → %.2f MB)",
+                    "Saved compressed page %s (%.2f MB -> %.2f MB)",
                     file_path,
-                    len(encoded_content) / (1024 * 1024),
+                    len(encoded) / (1024 * 1024),
                     file_path.stat().st_size / (1024 * 1024),
                 )
             else:
-                with open(file_path, 'w', encoding='utf-8') as f:
-                    f.write(markdown_content)
-                logger.info(f"Saved page: {file_path}")
-            
+                file_path.write_text(markdown_content, encoding="utf-8")
+                logger.info("Saved page: %s", file_path)
             return str(file_path)
-            
-        except Exception as e:
-            logger.error(f"Error saving page {page_data.get('title', '')}: {e}")
+        except OSError as exc:
+            logger.error("Error saving page %s: %s", page_data.get("title", ""), exc)
             raise
-    
-    def load_page(self, file_path: str) -> Optional[Dict]:
-        """Load a page from a markdown file.
-        
-        Args:
-            file_path: Path to the markdown file
-            
-        Returns:
-            Dictionary with content and metadata, or None if not found
-        """
+
+    def read_raw_page(self, file_path: str | Path) -> str:
+        """Read raw markdown text (including frontmatter) from a plain or gzipped file."""
+        path = self.resolve_page_path(file_path)
+        if path.suffix == ".gz":
+            with gzip.open(path, "rt", encoding="utf-8") as fh:
+                return fh.read()
+        return path.read_text(encoding="utf-8")
+
+    def load_page(self, file_path: str | Path) -> dict[str, Any] | None:
+        """Load a page's parsed frontmatter and markdown body, or None on error."""
         try:
-            path = Path(file_path)
-            if path.suffix == ".gz":
-                with gzip.open(path, 'rt', encoding='utf-8') as f:
-                    content = f.read()
-            else:
-                with open(path, 'r', encoding='utf-8') as f:
-                    content = f.read()
-            
-            # Parse frontmatter
-            frontmatter, markdown_content = self._parse_frontmatter(content)
-            
+            raw = self.read_raw_page(file_path)
+            frontmatter, body = parse_frontmatter(raw)
             return {
-                "content": markdown_content,
+                "content": body,
                 "metadata": frontmatter,
-                "file_path": file_path
+                "file_path": str(file_path),
             }
-            
-        except Exception as e:
-            logger.error(f"Error loading page {file_path}: {e}")
+        except OSError as exc:
+            logger.error("Error loading page %s: %s", file_path, exc)
             return None
-    
-    def update_index(self, pages: List[Dict]) -> None:
-        """Update the index file with page metadata.
-        
-        Args:
-            pages: List of page metadata dictionaries
-        """
-        index_data = {
-            "last_updated": datetime.now(timezone.utc).isoformat(),
-            "total_pages": len(pages),
-            "pages": pages
-        }
-        
-        try:
-            with open(self.index_file, 'w', encoding='utf-8') as f:
-                json.dump(index_data, f, indent=2, ensure_ascii=False)
-            
-            logger.info(f"Updated index with {len(pages)} pages")
-            
-        except Exception as e:
-            logger.error(f"Error updating index: {e}")
-            raise
-    
-    def load_index(self) -> Dict:
-        """Load the index file.
-        
-        Returns:
-            Index data dictionary
-        """
+
+    def _invalidate_cache(self) -> None:
+        self._index_cache_key = None
+        self._index_cache = None
+        self._by_slug = {}
+        self._by_title = {}
+
+    def _ensure_index_loaded(self) -> dict[str, Any]:
         if not self.index_file.exists():
-            return {
-                "last_updated": None,
-                "total_pages": 0,
-                "pages": []
-            }
-        
+            self._invalidate_cache()
+            return {"last_updated": None, "total_pages": 0, "pages": []}
+
         try:
-            with open(self.index_file, 'r', encoding='utf-8') as f:
-                return json.load(f)
-        except Exception as e:
-            logger.error(f"Error loading index: {e}")
-            return {
-                "last_updated": None,
-                "total_pages": 0,
-                "pages": []
-            }
-    
-    def get_all_pages(self) -> List[Dict]:
-        """Get all pages from the index.
-        
-        Returns:
-            List of page metadata
-        """
-        index = self.load_index()
-        return index.get("pages", [])
-    
-    def search_pages(self, query: str, category: Optional[str] = None) -> List[Dict]:
-        """Search pages by title and content.
-        
-        Args:
-            query: Search query
-            category: Optional category filter
-            
-        Returns:
-            List of matching pages
-        """
-        pages = self.get_all_pages()
-        results = []
-        
+            stat = self.index_file.stat()
+            cache_key = (stat.st_mtime_ns, stat.st_size)
+            if self._index_cache is not None and self._index_cache_key == cache_key:
+                return self._index_cache
+
+            with self.index_file.open(encoding="utf-8") as fh:
+                data = json.load(fh)
+        except Exception as exc:
+            logger.error("Error loading index: %s", exc)
+            return {"last_updated": None, "total_pages": 0, "pages": []}
+
+        pages = data.get("pages", [])
+        by_slug: dict[str, dict[str, Any]] = {}
+        by_title: dict[str, dict[str, Any]] = {}
+        for page in pages:
+            slug = page.get("slug")
+            if slug and slug not in by_slug:
+                by_slug[slug] = page
+            title = page.get("title")
+            if title:
+                by_title.setdefault(title.lower(), page)
+                normalized = strip_language_suffix(title).lower()
+                by_title.setdefault(normalized, page)
+
+        self._index_cache_key = cache_key
+        self._index_cache = data
+        self._by_slug = by_slug
+        self._by_title = by_title
+        return data
+
+    def update_index(self, pages: list[dict[str, Any]]) -> None:
+        """Write page metadata to index.json."""
+        index_data = {
+            "last_updated": datetime.now(UTC).isoformat(),
+            "total_pages": len(pages),
+            "pages": pages,
+        }
+        try:
+            with self.index_file.open("w", encoding="utf-8") as fh:
+                json.dump(index_data, fh, indent=2, ensure_ascii=False)
+            self._invalidate_cache()
+            logger.info("Updated index with %d pages", len(pages))
+        except OSError as exc:
+            logger.error("Error updating index: %s", exc)
+            raise
+
+    def load_index(self) -> dict[str, Any]:
+        """Load the index file metadata."""
+        return self._ensure_index_loaded()
+
+    def get_all_pages(self) -> list[dict[str, Any]]:
+        """Return all pages from the index."""
+        return list(self._ensure_index_loaded().get("pages", []))
+
+    def search_pages(
+        self,
+        query: str,
+        category: str | None = None,
+        search_content: bool = True,
+    ) -> list[dict[str, Any]]:
+        """Substring search over titles and (optionally) on-disk page content."""
         query_lower = query.lower()
-        
-        for page in pages:
-            # Filter by category if specified
-            if category and page.get("category", "").lower() != category.lower():
+        category_lower = category.lower() if category else None
+        results: list[dict[str, Any]] = []
+
+        for page in self.get_all_pages():
+            if category_lower and page.get("category", "").lower() != category_lower:
                 continue
-            
-            # Search in title
-            title_match = query_lower in page.get("title", "").lower()
-            
-            # Search in content - try metadata first, then load from file
-            content_match = False
-            if "content" in page:
-                content_match = query_lower in page["content"].lower()
-            else:
-                # Load content from file if not in metadata
-                file_path = page.get("file_path")
-                if file_path:
-                    try:
-                        page_data = self.load_page(file_path)
-                        if page_data and "content" in page_data:
-                            content = page_data["content"]
-                            # Remove frontmatter for searching
-                            if content.startswith("---\n"):
-                                lines = content.split('\n')
-                                end_marker = None
-                                for i, line in enumerate(lines[1:], 1):
-                                    if line.strip() == "---":
-                                        end_marker = i
-                                        break
-                                if end_marker is not None:
-                                    content = '\n'.join(lines[end_marker + 1:])
-                            content_match = query_lower in content.lower()
-                    except Exception as exc:
-                        logger.debug(f"Error loading content for search from {file_path}: {exc}")
-            
-            if title_match or content_match:
+
+            if query_lower in page.get("title", "").lower():
                 results.append(page)
-        
+                continue
+
+            if not search_content:
+                continue
+
+            if "content" in page:
+                if query_lower in page["content"].lower():
+                    results.append(page)
+                continue
+
+            file_path = page.get("file_path")
+            if not file_path:
+                continue
+
+            page_data = self.load_page(file_path)
+            if page_data and query_lower in page_data.get("content", "").lower():
+                results.append(page)
+
         return results
-    
-    def get_categories(self) -> List[str]:
-        """Get all available categories.
-        
-        Returns:
-            List of category names
-        """
-        pages = self.get_all_pages()
-        categories = set()
-        
-        for page in pages:
-            category = page.get("category", "General")
-            categories.add(category)
-        
-        return sorted(list(categories))
-    
-    def get_recent_pages(self, limit: int = 10) -> List[Dict]:
-        """Get recently updated pages.
-        
-        Args:
-            limit: Maximum number of pages to return
-            
-        Returns:
-            List of recent pages
-        """
-        pages = self.get_all_pages()
-        
-        # Sort by last_modified
-        pages.sort(
-            key=lambda x: x.get("last_modified", ""),
-            reverse=True
+
+    def get_categories(self) -> list[str]:
+        """Return sorted unique category names."""
+        return sorted({page.get("category", "General") for page in self.get_all_pages()})
+
+    def get_recent_pages(self, limit: int = 10) -> list[dict[str, Any]]:
+        """Return the most recently modified pages."""
+        if limit <= 0:
+            return []
+        pages = sorted(
+            self.get_all_pages(),
+            key=lambda p: p.get("last_modified", ""),
+            reverse=True,
         )
-        
         return pages[:limit]
-    
-    def get_page_by_slug(self, slug: str) -> Optional[Dict]:
-        """Get a page by its slug.
-        
-        Args:
-            slug: Page slug (filename without extension)
-            
-        Returns:
-            Page data or None if not found
-        """
-        pages = self.get_all_pages()
-        
-        for page in pages:
-            if page.get("slug") == slug:
-                return page
-        
-        return None
-    
-    def _parse_frontmatter(self, content: str) -> tuple:
-        """Parse YAML frontmatter from markdown content.
-        
-        Args:
-            content: Markdown content with frontmatter
-            
-        Returns:
-            Tuple of (frontmatter dict, markdown content)
-        """
-        if not content.startswith("---\n"):
-            return {}, content
-        
-        # Find the end of frontmatter
-        lines = content.split('\n')
-        if len(lines) < 2:
-            return {}, content
-        
-        end_marker = None
-        for i, line in enumerate(lines[1:], 1):
-            if line.strip() == "---":
-                end_marker = i
-                break
-        
-        if end_marker is None:
-            return {}, content
-        
-        # Extract frontmatter
-        frontmatter_lines = lines[1:end_marker]
-        frontmatter_content = '\n'.join(frontmatter_lines)
-        
-        try:
-            frontmatter = yaml.safe_load(frontmatter_content) or {}
-        except yaml.YAMLError as e:
-            logger.warning(f"Error parsing frontmatter: {e}")
-            frontmatter = {}
-        
-        # Extract markdown content
-        markdown_content = '\n'.join(lines[end_marker + 1:])
-        
-        return frontmatter, markdown_content
-    
-    def _extract_category(self, title: str) -> str:
-        """Extract category from page title.
-        
-        Args:
-            title: Page title
-            
-        Returns:
-            Category name
-        """
-        # Simple category extraction based on common patterns
-        if ":" in title:
-            return title.split(":")[0]
-        
-        # Default categories based on keywords
-        title_lower = title.lower()
-        if any(word in title_lower for word in ["getting", "started", "setup", "install"]):
-            return "Getting Started"
-        elif any(word in title_lower for word in ["user", "guide", "tutorial"]):
-            return "User Guide"
-        elif any(word in title_lower for word in ["api", "reference", "technical"]):
-            return "Technical Reference"
-        elif any(word in title_lower for word in ["troubleshoot", "problem", "issue"]):
-            return "Troubleshooting"
-        else:
-            return "General"
-    
-    def _title_to_filename(self, title: str) -> str:
-        """Convert page title to filename.
-        
-        Args:
-            title: Page title
-            
-        Returns:
-            Safe filename
-        """
-        title = self._strip_language_suffix(title)
-        # Remove or replace invalid characters
-        filename = title.replace(" ", "_")
-        filename = filename.replace("/", "_")
-        filename = filename.replace("\\", "_")
-        filename = filename.replace(":", "_")
-        filename = filename.replace("*", "_")
-        filename = filename.replace("?", "_")
-        filename = filename.replace('"', "_")
-        filename = filename.replace("<", "_")
-        filename = filename.replace(">", "_")
-        filename = filename.replace("|", "_")
-        
-        # Remove multiple underscores
-        filename = "_".join(filter(None, filename.split("_")))
-        
-        return filename
 
-    def _strip_language_suffix(self, title: str) -> str:
-        """Remove trailing language markers like '/en' or '_en'."""
-        if not title:
-            return title
+    def get_page_by_slug(self, slug: str) -> dict[str, Any] | None:
+        """Look up a page by its slug in O(1)."""
+        self._ensure_index_loaded()
+        return self._by_slug.get(slug)
 
-        trimmed = title.strip()
-        lowered = trimmed.lower()
+    def get_page_by_title(self, title: str) -> dict[str, Any] | None:
+        """Look up a page by exact title (case-insensitive) in O(1)."""
+        self._ensure_index_loaded()
+        return self._by_title.get(title.lower())
 
-        for suffix in ("/en", "_en"):
-            if lowered.endswith(suffix):
-                return trimmed[: -len(suffix)]
-
-        return trimmed
-    
     def cleanup_old_files(self, keep_recent: int = 100) -> None:
-        """Clean up old files that are no longer in the index.
-        
-        Args:
-            keep_recent: Number of recent files to keep
-        """
+        """Remove markdown files no longer referenced in index.json."""
         try:
-            # Get markdown files (plain and compressed)
-            markdown_files = list(self.pages_dir.rglob("*.md"))
-            markdown_files.extend(self.pages_dir.rglob("*.md.gz"))
-            
-            # Get current pages from index
-            current_pages = self.get_all_pages()
-            current_files = {page.get("file_path") for page in current_pages if page.get("file_path")}
-            
-            # Find files to remove
-            files_to_remove = []
-            for file_path in markdown_files:
-                if str(file_path) not in current_files:
-                    files_to_remove.append(file_path)
-            
-            # Remove old files (keep most recent)
-            files_to_remove.sort(key=lambda x: x.stat().st_mtime, reverse=True)
-            files_to_remove = files_to_remove[keep_recent:]
-            
-            for file_path in files_to_remove:
+            markdown_files = [
+                *self.pages_dir.rglob("*.md"),
+                *self.pages_dir.rglob("*.md.gz"),
+            ]
+            current_files = {
+                self.resolve_page_path(page["file_path"])
+                for page in self.get_all_pages()
+                if page.get("file_path")
+            }
+
+            orphans = [p for p in markdown_files if p.resolve() not in current_files]
+            orphans.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+            for file_path in orphans[keep_recent:]:
                 try:
                     file_path.unlink()
-                    logger.info(f"Removed old file: {file_path}")
-                except Exception as e:
-                    logger.warning(f"Error removing file {file_path}: {e}")
-            
-        except Exception as e:
-            logger.error(f"Error during cleanup: {e}")
-    
+                    logger.info("Removed old file: %s", file_path)
+                except OSError as exc:
+                    logger.warning("Error removing file %s: %s", file_path, exc)
+        except Exception as exc:
+            logger.error("Error during cleanup: %s", exc)
+
     def build_llms_txt(self) -> str:
-        """Build llms.txt file containing a directory of all page names.
-        
-        Returns:
-            Path to the created llms.txt file
-        """
-        try:
-            pages = self.get_all_pages()
-            llms_txt_path = self.docs_dir / "llms.txt"
-            
-            # Sort pages by title for consistent output
-            pages_sorted = sorted(pages, key=lambda x: x.get("title", ""))
-            
-            # Build content - simple list of page titles with URLs
-            lines = []
-            lines.append("# Alliance Documentation - Page Directory")
-            lines.append(f"# Generated: {datetime.now(timezone.utc).isoformat()}")
-            lines.append(f"# Total pages: {len(pages_sorted)}")
-            lines.append("")
-            
+        """Build llms.txt listing all page titles, categories, and URLs."""
+        pages_sorted = sorted(self.get_all_pages(), key=lambda p: p.get("title", ""))
+        llms_txt_path = self.docs_dir / "llms.txt"
+
+        lines = [
+            "# Alliance Documentation - Page Directory",
+            f"# Generated: {datetime.now(UTC).isoformat()}",
+            f"# Total pages: {len(pages_sorted)}",
+            "",
+            *(
+                f"- {p.get('title', 'Unknown')} ({p.get('category', 'General')}): {p.get('url', '')}"
+                for p in pages_sorted
+            ),
+        ]
+        llms_txt_path.write_text("\n".join(lines), encoding="utf-8")
+        logger.info("Created llms.txt with %d pages at %s", len(pages_sorted), llms_txt_path)
+        return str(llms_txt_path)
+
+    def build_llms_full_txt(
+        self, compress: bool = True, compress_threshold_mb: float = 50.0
+    ) -> str:
+        """Build llms_full.txt (or .gz when above threshold) containing all page content."""
+        pages_sorted = sorted(self.get_all_pages(), key=lambda p: p.get("title", ""))
+        base_path = self.docs_dir / "llms_full.txt"
+        gz_path = self.docs_dir / "llms_full.txt.gz"
+        threshold_bytes = max(int(compress_threshold_mb * 1024 * 1024), 0)
+
+        with base_path.open("w", encoding="utf-8") as fh:
+            fh.write("# Alliance Documentation - Full Content\n")
+            fh.write(f"# Generated: {datetime.now(UTC).isoformat()}\n")
+            fh.write(f"# Total pages: {len(pages_sorted)}\n")
+            fh.write("=" * 80 + "\n\n")
+
             for page in pages_sorted:
                 title = page.get("title", "Unknown")
-                url = page.get("url", "")
-                category = page.get("category", "General")
-                lines.append(f"- {title} ({category}): {url}")
-            
-            content = "\n".join(lines)
-            
-            # Write the file
-            with open(llms_txt_path, 'w', encoding='utf-8') as f:
-                f.write(content)
-            
-            logger.info(f"Created llms.txt with {len(pages_sorted)} pages at {llms_txt_path}")
-            return str(llms_txt_path)
-            
-        except Exception as e:
-            logger.error(f"Error building llms.txt: {e}")
-            raise
-    
-    def build_llms_full_txt(self, compress: bool = True, compress_threshold_mb: float = 50.0) -> str:
-        """Build llms_full.txt containing all documentation content.
-        
-        Writes content incrementally to avoid high memory usage.
-        
-        Args:
-            compress: Whether to compress the output with gzip (default: True)
-            compress_threshold_mb: Only compress when uncompressed size >= this many MB
-        
-        Returns:
-            Path to the created llms_full.txt or llms_full.txt.gz file
-        """
-        try:
-            pages = self.get_all_pages()
-            
-            # Sort pages by title for consistent output
-            pages_sorted = sorted(pages, key=lambda x: x.get("title", ""))
-            
-            # Build and write content incrementally to avoid high memory usage
-            base_path = self.docs_dir / "llms_full.txt"
-            total_bytes = 0
-            threshold_bytes = max(int(compress_threshold_mb * 1024 * 1024), 0)
-            
-            with open(base_path, 'w', encoding='utf-8') as f:
-                def write_line(line):
-                    nonlocal total_bytes
-                    f.write(line + "\n")
-                    total_bytes += len((line + "\n").encode('utf-8'))
-                
-                write_line("# Alliance Documentation - Full Content")
-                write_line(f"# Generated: {datetime.now(timezone.utc).isoformat()}")
-                write_line(f"# Total pages: {len(pages_sorted)}")
-                write_line("=" * 80)
-                write_line("")
-                
-                for page in pages_sorted:
-                    title = page.get("title", "Unknown")
-                    url = page.get("url", "")
-                    category = page.get("category", "General")
-                    file_path = page.get("file_path", "")
-                    
-                    # Add page header
-                    write_line("")
-                    write_line("=" * 80)
-                    write_line(f"PAGE: {title}")
-                    write_line(f"URL: {url}")
-                    write_line(f"Category: {category}")
-                    write_line("=" * 80)
-                    write_line("")
-                    
-                    # Load and add page content
-                    if file_path:
-                        try:
-                            page_data = self.load_page(file_path)
-                            if page_data and "content" in page_data:
-                                # Write content without extra newline since write_line adds it
-                                f.write(page_data["content"])
-                                total_bytes += len(page_data["content"].encode('utf-8'))
-                                write_line("")
-                            else:
-                                write_line(f"[Content not available for {title}]")
-                        except Exception as e:
-                            logger.warning(f"Error loading content for {title}: {e}")
-                            write_line(f"[Error loading content: {e}]")
-                    else:
-                        write_line(f"[No file path for {title}]")
-                    
-                    write_line("")
-            
-            should_compress = compress and total_bytes >= threshold_bytes
-            output_path: Path
-            
-            if should_compress:
-                output_path = Path(str(base_path) + ".gz")
-                with open(base_path, "rb") as src, gzip.open(output_path, "wb") as dst:
-                    shutil.copyfileobj(src, dst)
-                
-                original_size_mb = total_bytes / (1024 * 1024)
-                compressed_size_mb = output_path.stat().st_size / (1024 * 1024)
-                base_path.unlink(missing_ok=True)
-                logger.info(
-                    "Created compressed llms_full.txt.gz (%.2f MB → %.2f MB) at %s",
-                    original_size_mb,
-                    compressed_size_mb,
-                    output_path,
-                )
-            else:
-                output_path = base_path
-                size_mb = total_bytes / (1024 * 1024)
-                if compress and threshold_bytes > 0:
-                    logger.info(
-                        "Skipped compression for llms_full.txt (%.2f MB < %.2f MB threshold) at %s",
-                        size_mb,
-                        threshold_bytes / (1024 * 1024),
-                        output_path,
-                    )
+                fh.write("\n" + "=" * 80 + "\n")
+                fh.write(f"PAGE: {title}\n")
+                fh.write(f"URL: {page.get('url', '')}\n")
+                fh.write(f"Category: {page.get('category', 'General')}\n")
+                fh.write("=" * 80 + "\n\n")
+
+                file_path = page.get("file_path", "")
+                if not file_path:
+                    fh.write(f"[No file path for {title}]\n\n")
+                    continue
+
+                page_data = self.load_page(file_path)
+                if page_data and "content" in page_data:
+                    fh.write(page_data["content"])
+                    fh.write("\n\n")
                 else:
-                    logger.info("Created llms_full.txt (%.2f MB) at %s", size_mb, output_path)
-            
-            return str(output_path)
-            
-        except Exception as e:
-            logger.error(f"Error building llms_full.txt: {e}")
-            raise
+                    fh.write(f"[Content not available for {title}]\n\n")
+
+        total_bytes = base_path.stat().st_size
+        if compress and total_bytes >= threshold_bytes:
+            with base_path.open("rb") as src, gzip.open(gz_path, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+            base_path.unlink(missing_ok=True)
+            logger.info(
+                "Created compressed %s (%.2f MB -> %.2f MB)",
+                gz_path,
+                total_bytes / (1024 * 1024),
+                gz_path.stat().st_size / (1024 * 1024),
+            )
+            return str(gz_path)
+
+        gz_path.unlink(missing_ok=True)
+        logger.info("Created %s (%.2f MB)", base_path, total_bytes / (1024 * 1024))
+        return str(base_path)
+
+    # Kept for direct callers/tests using the private method names.
+    _parse_frontmatter = staticmethod(parse_frontmatter)
+    _extract_category = staticmethod(extract_category)
+    _title_to_filename = staticmethod(title_to_filename)
+    _strip_language_suffix = staticmethod(strip_language_suffix)

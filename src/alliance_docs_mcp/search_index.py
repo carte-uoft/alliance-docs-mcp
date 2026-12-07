@@ -1,11 +1,13 @@
-"""Full-text search index using Whoosh."""
+"""Full-text search index backed by Whoosh."""
 
 from __future__ import annotations
 
 import logging
+import re
+from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any
 
 from whoosh import index
 from whoosh.analysis import StemmingAnalyzer
@@ -15,20 +17,30 @@ from whoosh.query import Term
 
 logger = logging.getLogger(__name__)
 
+_QUERY_OPERATORS = frozenset({"AND", "OR", "NOT"})
+_BARE_TERM_RE = re.compile(r"^[A-Za-z0-9_-]{3,}$")
+_SPECIAL_QUERY_SYNTAX = ('"', "~", "*", "?", ":")
+
 
 class SearchIndexUnavailable(Exception):
     """Raised when the search index cannot be used."""
 
 
+def _fuzzify_query(query: str) -> str:
+    """Append `~` to bare terms when the caller requested fuzzy search without explicit syntax."""
+    if any(ch in query for ch in _SPECIAL_QUERY_SYNTAX):
+        return query
+    tokens = query.split()
+    return " ".join(
+        f"{tok}~" if tok not in _QUERY_OPERATORS and _BARE_TERM_RE.match(tok) else tok
+        for tok in tokens
+    )
+
+
 class SearchIndex:
-    """Lightweight Whoosh-based full-text search."""
+    """Whoosh-based full-text search and content similarity index."""
 
     def __init__(self, index_dir: Path, enabled: bool = True) -> None:
-        """
-        Args:
-            index_dir: Directory where the Whoosh index lives.
-            enabled: If False, the index is not created or used.
-        """
         self.enabled = enabled
         self.index_dir = Path(index_dir)
         self.schema = self._build_schema()
@@ -52,9 +64,16 @@ class SearchIndex:
             return index.create_in(self.index_dir, self.schema)
         except Exception as exc:  # pragma: no cover - defensive logging
             logger.error("Unable to initialize search index: %s", exc)
-            raise SearchIndexUnavailable(str(exc))
+            raise SearchIndexUnavailable(str(exc)) from exc
 
-    def _normalize_datetime(self, value) -> Optional[datetime]:
+    def close(self) -> None:
+        """Close the underlying Whoosh index."""
+        if self._index is not None:
+            self._index.close()
+            self._index = None
+
+    @staticmethod
+    def _normalize_datetime(value: Any) -> datetime | None:
         if isinstance(value, datetime):
             return value
         if isinstance(value, str):
@@ -71,50 +90,85 @@ class SearchIndex:
         content: str,
         category: str,
         url: str,
-        last_modified,
+        last_modified: Any,
     ) -> None:
-        """Add or update a page in the index."""
-        if not self.enabled or not self._index:
-            return
+        """Add or update a single page in the index."""
+        self.index_pages(
+            [
+                {
+                    "slug": slug,
+                    "title": title,
+                    "content": content,
+                    "category": category,
+                    "url": url,
+                    "last_modified": last_modified,
+                }
+            ]
+        )
 
-        normalized_dt = self._normalize_datetime(last_modified)
+    def index_pages(self, pages: Iterable[dict[str, Any]], optimize: bool = False) -> int:
+        """Batch-index pages in a single Whoosh writer transaction.
+
+        Deduplicates by slug within the batch so `unique=True` holds cleanly
+        inside a single uncommitted transaction.
+        """
+        if not self.enabled or not self._index:
+            return 0
+
+        deduped: dict[str, dict[str, Any]] = {}
+        for page in pages:
+            slug = page.get("slug") or ""
+            if slug:
+                deduped[slug] = page
+
+        if not deduped:
+            return 0
 
         try:
-            writer = self._index.writer()
-            writer.update_document(
-                slug=slug,
-                title=title or slug,
-                content=content or "",
-                category=category or "General",
-                url=url or "",
-                last_modified=normalized_dt,
-            )
-            writer.commit()
+            with self._index.writer() as writer:
+                for slug, page in deduped.items():
+                    writer.update_document(
+                        slug=slug,
+                        title=page.get("title") or slug,
+                        content=page.get("content") or "",
+                        category=page.get("category") or "General",
+                        url=page.get("url") or "",
+                        last_modified=self._normalize_datetime(page.get("last_modified")),
+                    )
+            if optimize:
+                self.optimize()
+            return len(deduped)
         except Exception as exc:
-            logger.warning("Failed to index page %s: %s", slug, exc)
+            logger.warning("Failed to batch-index %d pages: %s", len(deduped), exc)
+            return 0
 
     def search(
         self,
         query: str,
-        category: Optional[str] = None,
+        category: str | None = None,
         limit: int = 20,
         fuzzy: bool = False,
-    ) -> List[Dict]:
-        """Search the index with relevance ranking and highlights."""
+    ) -> list[dict[str, Any]]:
+        """Search the index with relevance ranking and content highlights."""
         if not self.enabled or not self._index:
             raise SearchIndexUnavailable("Search index disabled or unavailable")
+        if limit <= 0 or not query or not query.strip():
+            return []
 
         try:
             with self._index.searcher() as searcher:
                 parser = MultifieldParser(
                     ["title", "content"],
                     schema=self._index.schema,
+                    fieldboosts={"title": 2.0, "content": 1.0},
                     group=OrGroup.factory(0.9),
                 )
+                effective_query = query
                 if fuzzy:
                     parser.add_plugin(FuzzyTermPlugin())
+                    effective_query = _fuzzify_query(query)
 
-                parsed_query = parser.parse(query)
+                parsed_query = parser.parse(effective_query)
                 category_filter = Term("category", category.lower()) if category else None
 
                 results = searcher.search(parsed_query, limit=limit, filter=category_filter)
@@ -134,17 +188,14 @@ class SearchIndex:
             raise
         except Exception as exc:
             logger.warning("Search failed: %s", exc)
-            raise SearchIndexUnavailable(str(exc))
+            raise SearchIndexUnavailable(str(exc)) from exc
 
-    def more_like_this(self, slug: str, limit: int = 5) -> List[Dict]:
-        """Return pages whose content is most similar to the given page.
-
-        Uses Whoosh term-similarity ("more like this") over the stored
-        ``content`` field. The query page itself is excluded. Returns an
-        empty list when the slug is not indexed or has no stored content.
-        """
+    def more_like_this(self, slug: str, limit: int = 5) -> list[dict[str, Any]]:
+        """Return pages most similar in content to `slug` (excluding itself)."""
         if not self.enabled or not self._index:
             raise SearchIndexUnavailable("Search index disabled or unavailable")
+        if limit <= 0:
+            return []
 
         try:
             with self._index.searcher() as searcher:
@@ -157,10 +208,8 @@ class SearchIndex:
                 if not content:
                     return []
 
-                results = searcher.more_like(
-                    docnum, "content", text=content, top=limit + 1
-                )
-                hits: List[Dict] = []
+                results = searcher.more_like(docnum, "content", text=content, top=limit + 1)
+                hits: list[dict[str, Any]] = []
                 for hit in results:
                     if hit.get("slug") == slug:
                         continue
@@ -181,10 +230,10 @@ class SearchIndex:
             raise
         except Exception as exc:
             logger.warning("more_like_this failed for %s: %s", slug, exc)
-            raise SearchIndexUnavailable(str(exc))
+            raise SearchIndexUnavailable(str(exc)) from exc
 
     def is_empty(self) -> bool:
-        """Check if the index is empty (has no documents)."""
+        """Return True if the index contains no documents."""
         if not self.enabled or not self._index:
             return True
         try:
@@ -195,74 +244,39 @@ class SearchIndex:
             return True
 
     def populate_from_storage(self, storage) -> int:
-        """Populate the index from existing documentation storage.
-        
-        Args:
-            storage: DocumentationStorage instance to load pages from
-            
-        Returns:
-            Number of pages indexed
-        """
+        """Bulk-populate the index from all pages in DocumentationStorage."""
         if not self.enabled or not self._index:
             return 0
-        
+
         pages = storage.get_all_pages()
-        indexed_count = 0
-        
-        logger.info(f"Populating search index from {len(pages)} pages...")
-        
+        logger.info("Populating search index from %d pages...", len(pages))
+
+        docs: list[dict[str, Any]] = []
         for page in pages:
-            try:
-                file_path = page.get("file_path")
-                if not file_path:
-                    continue
-                
-                # Load page content
-                page_data = storage.load_page(file_path)
-                if not page_data:
-                    logger.debug(f"Skipping page {page.get('slug')}: could not load content")
-                    continue
-                
-                content = page_data.get("content", "")
-                # Remove frontmatter from content for indexing
-                # (frontmatter is already in metadata)
-                if content.startswith("---\n"):
-                    lines = content.split('\n')
-                    end_marker = None
-                    for i, line in enumerate(lines[1:], 1):
-                        if line.strip() == "---":
-                            end_marker = i
-                            break
-                    if end_marker is not None:
-                        content = '\n'.join(lines[end_marker + 1:])
-                
-                # Index the page
-                self.index_page(
-                    slug=page.get("slug", ""),
-                    title=page.get("title", ""),
-                    content=content,
-                    category=page.get("category", "General"),
-                    url=page.get("url", ""),
-                    last_modified=page.get("last_modified"),
-                )
-                indexed_count += 1
-                
-            except Exception as exc:
-                logger.warning(f"Failed to index page {page.get('slug', 'unknown')}: {exc}")
+            file_path = page.get("file_path")
+            if not file_path:
                 continue
-        
-        # Optimize the index after bulk population
-        if indexed_count > 0:
-            try:
-                self.optimize()
-            except Exception as exc:
-                logger.debug(f"Index optimization failed after population: {exc}")
-        
-        logger.info(f"Populated search index with {indexed_count} pages")
-        return indexed_count
+            page_data = storage.load_page(file_path)
+            if not page_data:
+                logger.debug("Skipping %s: could not load content", page.get("slug"))
+                continue
+            docs.append(
+                {
+                    "slug": page.get("slug", ""),
+                    "title": page.get("title", ""),
+                    "content": page_data.get("content", ""),
+                    "category": page.get("category", "General"),
+                    "url": page.get("url", ""),
+                    "last_modified": page.get("last_modified"),
+                }
+            )
+
+        count = self.index_pages(docs, optimize=True)
+        logger.info("Populated search index with %d pages", count)
+        return count
 
     def optimize(self) -> None:
-        """Optimize the index storage."""
+        """Merge segments to optimize index storage."""
         if not self.enabled or not self._index:
             return
         try:
@@ -272,7 +286,3 @@ class SearchIndex:
 
 
 __all__ = ["SearchIndex", "SearchIndexUnavailable"]
-
-
-
-

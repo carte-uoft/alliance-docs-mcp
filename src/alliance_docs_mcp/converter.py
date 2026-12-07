@@ -1,298 +1,187 @@
-"""WikiText to Markdown converter with frontmatter support."""
+"""WikiText to Markdown converter with YAML frontmatter support."""
 
+from __future__ import annotations
+
+import json
 import re
-from datetime import datetime
-from typing import Dict, Optional
+from typing import Any
 from urllib.parse import urljoin
 
 import wikitextparser as wtp
 from bs4 import BeautifulSoup
 
+from .storage import extract_category
+
+_CATEGORY_LINK_RE = re.compile(r"\[\[Category:[^\]]+\]\]")
+_TEMPLATE_RE = re.compile(r"\{\{[^{}]*\}\}")
+_MULTI_NEWLINE_RE = re.compile(r"\n{3,}")
+_TRAILING_WS_RE = re.compile(r"[ \t]+\n")
+
+_HEADER_PATTERNS = (
+    (re.compile(r"^= (.+) =$", re.MULTILINE), r"# \1"),
+    (re.compile(r"^== (.+) ==$", re.MULTILINE), r"## \1"),
+    (re.compile(r"^=== (.+) ===$", re.MULTILINE), r"### \1"),
+    (re.compile(r"^==== (.+) ====$", re.MULTILINE), r"#### \1"),
+)
+_BOLD_RE = re.compile(r"'''(.*?)'''")
+_ITALIC_RE = re.compile(r"''(.*?)''")
+_INTERNAL_PIPE_LINK_RE = re.compile(r"\[\[([^|\]]+)\|([^\]]+)\]\]")
+_INTERNAL_LINK_RE = re.compile(r"\[\[([^\]]+)\]\]")
+_INTERNAL_EXTRACT_RE = re.compile(r"\[\[([^|\]]+)(?:\|([^\]]+))?\]\]")
+_EXTERNAL_LINK_RE = re.compile(r"(?<!\[)\[([^\s\[\]]+) ([^\]]+)\]")
+_BULLET_LIST_RE = re.compile(r"^\* ", re.MULTILINE)
+_NUMBERED_LIST_RE = re.compile(r"^# ", re.MULTILINE)
+_PRE_TAG_RE = re.compile(r"<pre>(.*?)</pre>", re.DOTALL)
+_CODE_TAG_RE = re.compile(r"<code>(.*?)</code>")
+_MARKDOWN_LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+
+_BLOCK_TAGS = {"p", "div", "section", "article", "header", "footer", "blockquote"}
+_SURROUND_NEWLINE_TAGS = {"ul", "ol", "table", "thead", "tbody", "tr", "td", "th"}
+
 
 class WikiTextConverter:
-    """Converts MediaWiki WikiText to Markdown with frontmatter."""
-    
-    def __init__(self, base_url: str = "https://docs.alliancecan.ca/wiki/"):
-        """Initialize the converter.
-        
-        Args:
-            base_url: Base URL for the wiki (for link generation)
-        """
-        self.base_url = base_url
-    
+    """Converts MediaWiki WikiText to Markdown with YAML frontmatter."""
+
+    def __init__(self, base_url: str = "https://docs.alliancecan.ca/wiki/") -> None:
+        self.base_url = base_url if base_url.endswith("/") else f"{base_url}/"
+
     def convert_to_markdown(
         self,
         wikitext: str,
-        metadata: Dict,
+        metadata: dict[str, Any],
         strip_html: bool = True,
     ) -> str:
-        """Convert WikiText to Markdown with frontmatter.
-        
-        Args:
-            wikitext: The raw WikiText content
-            metadata: Page metadata (title, url, etc.)
-            strip_html: Whether to strip HTML tags from the generated markdown
-            
-        Returns:
-            Markdown content with frontmatter
-        """
-        cleaned_wikitext = self._clean_wikitext(wikitext)
-        markdown_content = self._wikitext_to_markdown(cleaned_wikitext)
-
+        """Convert WikiText to Markdown with frontmatter."""
+        cleaned = self._clean_wikitext(wikitext)
+        markdown = self._wikitext_to_markdown(cleaned)
         if strip_html:
-            markdown_content = self._strip_html(markdown_content)
-        
-        markdown_content = self._process_links(markdown_content)
+            markdown = self._strip_html(markdown)
+        markdown = self._process_links(markdown)
         frontmatter = self._create_frontmatter(metadata)
-        return f"{frontmatter}\n\n{markdown_content}"
-    
+        return f"{frontmatter}\n\n{markdown}"
+
     def _clean_wikitext(self, wikitext: str) -> str:
-        """Clean up common WikiText issues.
-        
-        Args:
-            wikitext: Raw WikiText content
-            
-        Returns:
-            Cleaned WikiText content
-        """
-        # Remove category links (they're usually at the end)
-        wikitext = re.sub(r'\[\[Category:[^\]]+\]\]', '', wikitext)
-        
-        # Remove template calls that might cause issues
-        wikitext = re.sub(r'\{\{[^}]*\}\}', '', wikitext)
-        
-        # Clean up multiple newlines
-        wikitext = re.sub(r'\n{3,}', '\n\n', wikitext)
-        
-        return wikitext.strip()
-    
+        """Remove category tags, templates (including nested), and excess blank lines."""
+        wikitext = _CATEGORY_LINK_RE.sub("", wikitext)
+        # Peel nested templates from innermost outward.
+        while True:
+            updated = _TEMPLATE_RE.sub("", wikitext)
+            if updated == wikitext:
+                break
+            wikitext = updated
+        return _MULTI_NEWLINE_RE.sub("\n\n", wikitext).strip()
+
     def _wikitext_to_markdown(self, wikitext: str) -> str:
-        """Convert WikiText to Markdown without pandoc.
-        
-        Uses wikitextparser to strip markup, then falls back to regex-based
-        conversion if parsing fails.
-        """
+        """Strip WikiText markup via wikitextparser, falling back to regex conversion."""
         try:
             parsed = wtp.parse(wikitext)
-            plain = parsed.plain_text() if hasattr(parsed, "plain_text") else None
+            plain = parsed.plain_text()
             if plain and plain.strip():
                 return plain.strip()
         except Exception:
-            # Fall back to regex-based conversion below
             pass
-        
         return self._basic_wikitext_to_markdown(wikitext)
-    
+
     def _basic_wikitext_to_markdown(self, wikitext: str) -> str:
-        """Basic WikiText to Markdown conversion without pandoc.
-        
-        Args:
-            wikitext: WikiText content
-            
-        Returns:
-            Basic Markdown content
-        """
-        # Convert headers
-        wikitext = re.sub(r'^= (.+) =$', r'# \1', wikitext, flags=re.MULTILINE)
-        wikitext = re.sub(r'^== (.+) ==$', r'## \1', wikitext, flags=re.MULTILINE)
-        wikitext = re.sub(r'^=== (.+) ===$', r'### \1', wikitext, flags=re.MULTILINE)
-        wikitext = re.sub(r'^==== (.+) ====$', r'#### \1', wikitext, flags=re.MULTILINE)
-        
-        # Convert bold and italic
-        wikitext = re.sub(r"'''(.*?)'''", r'**\1**', wikitext)
-        wikitext = re.sub(r"''(.*?)''", r'*\1*', wikitext)
-        
-        # Convert links
-        wikitext = re.sub(r'\[\[([^|\]]+)\|([^\]]+)\]\]', r'[\2](\1)', wikitext)
-        wikitext = re.sub(r'\[\[([^\]]+)\]\]', r'[\1](\1)', wikitext)
-        
-        # Convert external links
-        wikitext = re.sub(r'\[([^\s\]]+) ([^\]]+)\]', r'[\2](\1)', wikitext)
-        
-        # Convert lists
-        wikitext = re.sub(r'^\* ', r'- ', wikitext, flags=re.MULTILINE)
-        wikitext = re.sub(r'^# ', r'1. ', wikitext, flags=re.MULTILINE)
-        
-        # Convert code blocks
-        wikitext = re.sub(r'<pre>(.*?)</pre>', r'```\n\1\n```', wikitext, flags=re.DOTALL)
-        wikitext = re.sub(r'<code>(.*?)</code>', r'`\1`', wikitext)
-        
+        """Fallback regex-based WikiText to Markdown conversion."""
+        # Convert lists before headers so `# Header 1` isn't turned into `1. Header 1`.
+        wikitext = _BULLET_LIST_RE.sub("- ", wikitext)
+        wikitext = _NUMBERED_LIST_RE.sub("1. ", wikitext)
+
+        for pattern, replacement in _HEADER_PATTERNS:
+            wikitext = pattern.sub(replacement, wikitext)
+
+        wikitext = _BOLD_RE.sub(r"**\1**", wikitext)
+        wikitext = _ITALIC_RE.sub(r"*\1*", wikitext)
+        # Convert external links before internal links so Markdown `[Link Text](url)` isn't re-matched.
+        wikitext = _EXTERNAL_LINK_RE.sub(r"[\2](\1)", wikitext)
+        wikitext = _INTERNAL_PIPE_LINK_RE.sub(r"[\2](\1)", wikitext)
+        wikitext = _INTERNAL_LINK_RE.sub(r"[\1](\1)", wikitext)
+        wikitext = _PRE_TAG_RE.sub(r"```\n\1\n```", wikitext)
+        wikitext = _CODE_TAG_RE.sub(r"`\1`", wikitext)
         return wikitext
-    
+
     def _strip_html(self, markdown: str) -> str:
         """Remove HTML tags while preserving readable text layout."""
         soup = BeautifulSoup(markdown, "html.parser")
 
         for tag in soup(["script", "style"]):
             tag.decompose()
-
         for br in soup.find_all("br"):
             br.replace_with("\n")
 
-        block_like = {
-            "p",
-            "div",
-            "section",
-            "article",
-            "header",
-            "footer",
-            "blockquote",
-        }
-        list_like = {"ul", "ol"}
-        table_like = {"table", "thead", "tbody", "tr", "td", "th"}
-
         for tag in list(soup.find_all(True)):
-            if tag.name in block_like:
+            if tag.name in _BLOCK_TAGS:
                 tag.insert_after("\n")
-                tag.unwrap()
             elif tag.name == "li":
                 prefix = "- " if tag.find_parent("ul") else "1. "
                 tag.insert_before("\n" + prefix)
-                tag.unwrap()
-            elif tag.name in list_like:
+            elif tag.name in _SURROUND_NEWLINE_TAGS:
                 tag.insert_before("\n")
                 tag.insert_after("\n")
-                tag.unwrap()
-            elif tag.name in table_like:
-                tag.insert_before("\n")
-                tag.insert_after("\n")
-                tag.unwrap()
             elif tag.name == "pre":
                 tag.insert_before("\n```\n")
                 tag.insert_after("\n```\n")
-                tag.unwrap()
             elif tag.name == "code":
                 tag.insert_before("`")
                 tag.insert_after("`")
-                tag.unwrap()
-            else:
-                tag.unwrap()
+            tag.unwrap()
 
         text = soup.get_text()
-        text = re.sub(r"[ \t]+\n", "\n", text)
-        text = re.sub(r"\n{3,}", "\n\n", text)
-        return text.strip()
-    
+        text = _TRAILING_WS_RE.sub("\n", text)
+        return _MULTI_NEWLINE_RE.sub("\n\n", text).strip()
+
     def _process_links(self, markdown: str) -> str:
-        """Process links to make them absolute where appropriate.
-        
-        Args:
-            markdown: Markdown content
-            
-        Returns:
-            Markdown with processed links
-        """
-        # Convert relative wiki links to absolute URLs
-        def replace_wiki_link(match):
-            link_text = match.group(1)
-            link_url = match.group(2)
-            
-            # If it's already an absolute URL, keep it
-            if link_url.startswith(('http://', 'https://')):
+        """Resolve relative wiki links against base_url."""
+
+        def _resolve(match: re.Match[str]) -> str:
+            link_text, link_url = match.group(1), match.group(2)
+            if link_url.startswith(("http://", "https://", "mailto:", "#")):
                 return match.group(0)
-            
-            # If it's a wiki page, make it absolute
-            if not link_url.startswith('/'):
-                link_url = f"/{link_url}"
-            
-            absolute_url = urljoin(self.base_url, link_url)
-            return f'[{link_text}]({absolute_url})'
-        
-        # Match markdown links
-        markdown = re.sub(r'\[([^\]]+)\]\(([^)]+)\)', replace_wiki_link, markdown)
-        
-        return markdown
-    
-    def _create_frontmatter(self, metadata: Dict) -> str:
-        """Create YAML frontmatter for the page.
-        
-        Args:
-            metadata: Page metadata
-            
-        Returns:
-            YAML frontmatter string
-        """
-        frontmatter_data = {
-            "title": metadata.get("title", ""),
+            target = link_url.lstrip("/")
+            return f"[{link_text}]({urljoin(self.base_url, target)})"
+
+        return _MARKDOWN_LINK_RE.sub(_resolve, markdown)
+
+    def _create_frontmatter(self, metadata: dict[str, Any]) -> str:
+        """Create valid YAML frontmatter for the page."""
+        title = metadata.get("title", "")
+        fields = {
+            "title": title,
             "url": metadata.get("url", ""),
-            "category": self._extract_category(metadata.get("title", "")),
+            "category": extract_category(title),
             "last_modified": metadata.get("lastmodified", ""),
             "page_id": metadata.get("pageid", ""),
             "display_title": metadata.get("displaytitle", ""),
         }
-        
-        # Remove empty values
-        frontmatter_data = {k: v for k, v in frontmatter_data.items() if v}
-        
-        # Convert to YAML
-        yaml_lines = ["---"]
-        for key, value in frontmatter_data.items():
+        lines = ["---"]
+        for key, value in fields.items():
+            if not value:
+                continue
             if isinstance(value, str):
-                # Escape quotes in strings
-                value = value.replace('"', '\\"')
-                yaml_lines.append(f'{key}: "{value}"')
+                # JSON double-quoted strings are valid YAML 1.2 scalars and escape
+                # quotes, backslashes, and control characters safely.
+                lines.append(f"{key}: {json.dumps(value, ensure_ascii=False)}")
             else:
-                yaml_lines.append(f"{key}: {value}")
-        yaml_lines.append("---")
-        
-        return "\n".join(yaml_lines)
-    
-    def _extract_category(self, title: str) -> str:
-        """Extract category from page title.
-        
-        Args:
-            title: Page title
-            
-        Returns:
-            Category name
-        """
-        # Simple category extraction based on common patterns
-        if ":" in title:
-            return title.split(":")[0]
-        
-        # Default categories based on keywords
-        title_lower = title.lower()
-        if any(word in title_lower for word in ["getting", "started", "setup", "install"]):
-            return "Getting Started"
-        elif any(word in title_lower for word in ["user", "guide", "tutorial"]):
-            return "User Guide"
-        elif any(word in title_lower for word in ["api", "reference", "technical"]):
-            return "Technical Reference"
-        elif any(word in title_lower for word in ["troubleshoot", "problem", "issue"]):
-            return "Troubleshooting"
-        else:
-            return "General"
-    
-    def extract_links(self, wikitext: str) -> list:
-        """Extract all links from WikiText.
-        
-        Args:
-            wikitext: WikiText content
-            
-        Returns:
-            List of link dictionaries
-        """
-        links = []
-        
-        # Extract internal links [[page|text]]
-        internal_links = re.findall(r'\[\[([^|\]]+)(?:\|([^\]]+))?\]\]', wikitext)
-        for link in internal_links:
-            page, text = link
-            links.append({
+                lines.append(f"{key}: {value}")
+        lines.append("---")
+        return "\n".join(lines)
+
+    def extract_links(self, wikitext: str) -> list[dict[str, str]]:
+        """Extract internal and external links from WikiText."""
+        links: list[dict[str, str]] = [
+            {
                 "type": "internal",
                 "page": page,
                 "text": text or page,
-                "url": urljoin(self.base_url, page.replace(" ", "_"))
-            })
-        
-        # Extract external links [url text]
-        external_links = re.findall(r'\[([^\s\]]+) ([^\]]+)\]', wikitext)
-        for link in external_links:
-            url, text = link
-            links.append({
-                "type": "external",
-                "url": url,
-                "text": text
-            })
-        
+                "url": urljoin(self.base_url, page.replace(" ", "_")),
+            }
+            for page, text in _INTERNAL_EXTRACT_RE.findall(wikitext)
+        ]
+        links.extend(
+            {"type": "external", "url": url, "text": text}
+            for url, text in _EXTERNAL_LINK_RE.findall(wikitext)
+        )
         return links
+
+    _extract_category = staticmethod(extract_category)

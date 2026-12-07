@@ -1,7 +1,7 @@
 """Wrapper entrypoint for running the Alliance Docs MCP server via `fastmcp run`."""
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 # Ensure the src/ package directory is importable when FastMCP loads this file directly.
 SRC_PATH = Path(__file__).parent / "src"

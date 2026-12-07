@@ -2,8 +2,8 @@ import pytest
 from pydantic import ValidationError
 
 from alliance_docs_mcp.models import (
-    PageInfo,
     PageIndexEntry,
+    PageInfo,
     PageSummary,
     RelatedPage,
     SearchHit,

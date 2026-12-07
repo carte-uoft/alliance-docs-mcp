@@ -1,8 +1,8 @@
 import pytest
+from fastmcp.exceptions import ToolError
 
 import alliance_docs_mcp.server as server
 from alliance_docs_mcp.models import PageInfo, PageSummary
-from fastmcp.exceptions import ToolError
 
 
 class StubStorage:
@@ -28,12 +28,11 @@ class StubStorage:
     def get_categories(self):
         return ["General"]
 
-    def search_pages(self, query, category=None):
-        q = query.lower()
-        return [p for p in self.pages if q in p["title"].lower()]
-
     def get_page_by_slug(self, slug):
         return next((p for p in self.pages if p["slug"] == slug), None)
+
+    def get_page_by_title(self, title):
+        return next((p for p in self.pages if p["title"].lower() == title.lower()), None)
 
     def load_page(self, file_path):
         return {"content": "# Alpha\nbody", "metadata": {"k": "v"}}
@@ -54,8 +53,8 @@ async def test_list_all_pages_returns_summaries(stub):
 
 @pytest.mark.asyncio
 async def test_get_page_by_title_hit_and_miss(stub):
-    hit = await server.get_page_by_title("Alpha")
-    assert hit.slug == "alpha"
+    hit = await server.get_page_by_title("alpha")
+    assert hit is not None and hit.slug == "alpha"
     miss = await server.get_page_by_title("Nonexistent")
     assert miss is None
 
@@ -80,14 +79,13 @@ async def test_get_page_content_hit(stub):
 
 @pytest.mark.asyncio
 async def test_list_categories_returns_general(stub):
-    categories = await server.list_categories()
-    assert categories == ["General"]
+    assert await server.list_categories() == ["General"]
 
 
 @pytest.mark.asyncio
 async def test_list_recent_updates_returns_page_summaries(stub):
     updates = await server.list_recent_updates()
-    assert len(updates) > 0
+    assert len(updates) == 1
     assert isinstance(updates[0], PageSummary)
     assert updates[0].slug == "alpha"
 
@@ -99,3 +97,10 @@ async def test_get_page_info_returns_page_info(stub):
     assert info.slug == "alpha"
     assert info.page_id == 1
     assert info.metadata == {"k": "v"}
+
+
+@pytest.mark.asyncio
+async def test_uninitialized_storage_raises_tool_error(monkeypatch):
+    monkeypatch.setattr(server, "storage", None)
+    with pytest.raises(ToolError):
+        await server.list_categories()
