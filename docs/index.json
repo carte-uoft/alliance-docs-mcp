@@ -1,6 +1,6 @@
 {
-  "last_updated": "2026-12-06T14:50:58.320733+00:00",
-  "total_pages": 489,
+  "last_updated": "2026-12-13T20:33:41.389125+00:00",
+  "total_pages": 438,
   "pages": [
     {
       "page_id": 10049,
@@ -156,11 +156,11 @@
       "slug": "Acknowledging_the_Alliance"
     },
     {
-      "page_id": 13946,
-      "title": "Advanced Job Submission",
-      "url": "https://docs.alliancecan.ca/wiki/Advanced_Job_Submission",
+      "page_id": 32846,
+      "title": "Advanced Job Submission/en",
+      "url": "https://docs.alliancecan.ca/wiki/Advanced_Job_Submission/en",
       "category": "General",
-      "last_modified": "2021-11-04T18:52:45Z",
+      "last_modified": "2026-04-13T17:26:02Z",
       "file_path": "docs/pages/General/Advanced_Job_Submission.md",
       "slug": "Advanced_Job_Submission"
     },
@@ -1119,11 +1119,11 @@
       "slug": "Fir"
     },
     {
-      "page_id": 29047,
-      "title": "Firedrake",
-      "url": "https://docs.alliancecan.ca/wiki/Firedrake",
+      "page_id": 34614,
+      "title": "Firedrake/en",
+      "url": "https://docs.alliancecan.ca/wiki/Firedrake/en",
       "category": "General",
-      "last_modified": "2025-11-27T12:46:05Z",
+      "last_modified": "2026-08-24T16:29:19Z",
       "file_path": "docs/pages/General/Firedrake.md",
       "slug": "Firedrake"
     },
@@ -1273,10 +1273,10 @@
     },
     {
       "page_id": 4167,
-      "title": "GROMACS/en",
+      "title": "GROMACS",
       "url": "https://docs.alliancecan.ca/wiki/GROMACS/en",
       "category": "General",
-      "last_modified": "2026-10-14T18:41:26Z",
+      "last_modified": "2026-12-09T19:21:24Z",
       "file_path": "docs/pages/General/GROMACS.md",
       "slug": "GROMACS"
     },
@@ -2073,15 +2073,6 @@
       "slug": "Multi-Instance_GPU"
     },
     {
-      "page_id": 27250,
-      "title": "Multifactor authentication/",
-      "url": "https://docs.alliancecan.ca/wiki/Multifactor_authentication/",
-      "category": "General",
-      "last_modified": "2024-12-15T11:27:53Z",
-      "file_path": "docs/pages/General/Multifactor_authentication.md",
-      "slug": "Multifactor_authentication"
-    },
-    {
       "page_id": 22441,
       "title": "Multifactor authentication/en",
       "url": "https://docs.alliancecan.ca/wiki/Multifactor_authentication/en",
@@ -2361,11 +2352,11 @@
       "slug": "Open_Babel"
     },
     {
-      "page_id": 31510,
-      "title": "Open OnDemand",
-      "url": "https://docs.alliancecan.ca/wiki/Open_OnDemand",
+      "page_id": 32248,
+      "title": "Open OnDemand/en",
+      "url": "https://docs.alliancecan.ca/wiki/Open_OnDemand/en",
       "category": "General",
-      "last_modified": "2026-08-20T17:59:09Z",
+      "last_modified": "2026-03-27T18:19:01Z",
       "file_path": "docs/pages/General/Open_OnDemand.md",
       "slug": "Open_OnDemand"
     },
@@ -3720,69 +3711,6 @@
       "slug": "⧼sidebar-available-software-link⧽"
     },
     {
-      "page_id": 27571,
-      "title": "Infrastructure renewal completed events",
-      "url": "https://docs.alliancecan.ca/wiki/Infrastructure_renewal_completed_events",
-      "category": "General",
-      "last_modified": "2026-01-07T14:09:01Z",
-      "file_path": "docs/pages/General/Infrastructure_renewal_completed_events.md",
-      "slug": "Infrastructure_renewal_completed_events"
-    },
-    {
-      "page_id": 10111,
-      "title": "Julia",
-      "url": "https://docs.alliancecan.ca/wiki/Julia",
-      "category": "General",
-      "last_modified": "2025-12-12T19:45:36Z",
-      "file_path": "docs/pages/General/Julia.md",
-      "slug": "Julia"
-    },
-    {
-      "page_id": 4457,
-      "title": "PyTorch",
-      "url": "https://docs.alliancecan.ca/wiki/PyTorch",
-      "category": "General",
-      "last_modified": "2025-12-11T20:22:59Z",
-      "file_path": "docs/pages/General/PyTorch.md",
-      "slug": "PyTorch"
-    },
-    {
-      "page_id": 4355,
-      "title": "Star-CCM+",
-      "url": "https://docs.alliancecan.ca/wiki/Star-CCM%2B",
-      "category": "General",
-      "last_modified": "2026-06-29T17:45:20Z",
-      "file_path": "docs/pages/General/Star-CCM+.md",
-      "slug": "Star-CCM+"
-    },
-    {
-      "page_id": 4568,
-      "title": "Ansys",
-      "url": "https://docs.alliancecan.ca/wiki/Ansys",
-      "category": "General",
-      "last_modified": "2026-11-06T16:01:50Z",
-      "file_path": "docs/pages/General/Ansys.md",
-      "slug": "Ansys"
-    },
-    {
-      "page_id": 16840,
-      "title": "CephFS",
-      "url": "https://docs.alliancecan.ca/wiki/CephFS",
-      "category": "General",
-      "last_modified": "2026-06-21T13:24:29Z",
-      "file_path": "docs/pages/General/CephFS.md",
-      "slug": "CephFS"
-    },
-    {
-      "page_id": 5185,
-      "title": "OpenFOAM",
-      "url": "https://docs.alliancecan.ca/wiki/OpenFOAM",
-      "category": "General",
-      "last_modified": "2026-01-07T14:10:05Z",
-      "file_path": "docs/pages/General/OpenFOAM.md",
-      "slug": "OpenFOAM"
-    },
-    {
       "page_id": 32094,
       "title": "Classiq",
       "url": "https://docs.alliancecan.ca/wiki/Classiq",
@@ -3792,15 +3720,6 @@
       "slug": "Classiq"
     },
     {
-      "page_id": 13871,
-      "title": "LS-DYNA",
-      "url": "https://docs.alliancecan.ca/wiki/LS-DYNA",
-      "category": "General",
-      "last_modified": "2026-07-23T13:51:17Z",
-      "file_path": "docs/pages/General/LS-DYNA.md",
-      "slug": "LS-DYNA"
-    },
-    {
       "page_id": 32184,
       "title": "MLflow",
       "url": "https://docs.alliancecan.ca/wiki/MLflow",
@@ -3808,33 +3727,6 @@
       "last_modified": "2026-01-14T15:02:43Z",
       "file_path": "docs/pages/General/MLflow.md",
       "slug": "MLflow"
-    },
-    {
-      "page_id": 26380,
-      "title": "Infrastructure renewal",
-      "url": "https://docs.alliancecan.ca/wiki/Infrastructure_renewal",
-      "category": "General",
-      "last_modified": "2026-08-24T15:46:56Z",
-      "file_path": "docs/pages/General/Infrastructure_renewal.md",
-      "slug": "Infrastructure_renewal"
-    },
-    {
-      "page_id": 7347,
-      "title": "Abaqus",
-      "url": "https://docs.alliancecan.ca/wiki/Abaqus",
-      "category": "General",
-      "last_modified": "2026-06-01T20:18:53Z",
-      "file_path": "docs/pages/General/Abaqus.md",
-      "slug": "Abaqus"
-    },
-    {
-      "page_id": 32248,
-      "title": "Open OnDemand/en",
-      "url": "https://docs.alliancecan.ca/wiki/Open_OnDemand/en",
-      "category": "General",
-      "last_modified": "2026-03-27T18:19:01Z",
-      "file_path": "docs/pages/General/Open_OnDemand.md",
-      "slug": "Open_OnDemand"
     },
     {
       "page_id": 32185,
@@ -3855,123 +3747,6 @@
       "slug": "Trillium_Open_OnDemand_Quickstart"
     },
     {
-      "page_id": 6103,
-      "title": "CUDA",
-      "url": "https://docs.alliancecan.ca/wiki/CUDA",
-      "category": "General",
-      "last_modified": "2026-01-21T14:03:08Z",
-      "file_path": "docs/pages/General/CUDA.md",
-      "slug": "CUDA"
-    },
-    {
-      "page_id": 5571,
-      "title": "Using nearline storage",
-      "url": "https://docs.alliancecan.ca/wiki/Using_nearline_storage",
-      "category": "General",
-      "last_modified": "2026-05-25T18:14:21Z",
-      "file_path": "docs/pages/General/Using_nearline_storage.md",
-      "slug": "Using_nearline_storage"
-    },
-    {
-      "page_id": 32098,
-      "title": "Trillium Open OnDemand Quickstart",
-      "url": "https://docs.alliancecan.ca/wiki/Trillium_Open_OnDemand_Quickstart",
-      "category": "General",
-      "last_modified": "2026-07-08T15:17:40Z",
-      "file_path": "docs/pages/General/Trillium_Open_OnDemand_Quickstart.md",
-      "slug": "Trillium_Open_OnDemand_Quickstart"
-    },
-    {
-      "page_id": 5557,
-      "title": "NetCDF",
-      "url": "https://docs.alliancecan.ca/wiki/NetCDF",
-      "category": "General",
-      "last_modified": "2026-01-21T14:03:52Z",
-      "file_path": "docs/pages/General/NetCDF.md",
-      "slug": "NetCDF"
-    },
-    {
-      "page_id": 10596,
-      "title": "Gurobi",
-      "url": "https://docs.alliancecan.ca/wiki/Gurobi",
-      "category": "General",
-      "last_modified": "2026-01-21T14:03:34Z",
-      "file_path": "docs/pages/General/Gurobi.md",
-      "slug": "Gurobi"
-    },
-    {
-      "page_id": 28712,
-      "title": "AnsysEDT",
-      "url": "https://docs.alliancecan.ca/wiki/AnsysEDT",
-      "category": "General",
-      "last_modified": "2026-04-23T14:28:09Z",
-      "file_path": "docs/pages/General/AnsysEDT.md",
-      "slug": "AnsysEDT"
-    },
-    {
-      "page_id": 26921,
-      "title": "Trillium",
-      "url": "https://docs.alliancecan.ca/wiki/Trillium",
-      "category": "General",
-      "last_modified": "2026-01-28T20:41:24Z",
-      "file_path": "docs/pages/General/Trillium.md",
-      "slug": "Trillium"
-    },
-    {
-      "page_id": 3658,
-      "title": "AI and Machine Learning",
-      "url": "https://docs.alliancecan.ca/wiki/AI_and_Machine_Learning",
-      "category": "General",
-      "last_modified": "2024-10-16T16:55:03Z",
-      "file_path": "docs/pages/General/AI_and_Machine_Learning.md",
-      "slug": "AI_and_Machine_Learning"
-    },
-    {
-      "page_id": 5690,
-      "title": "COMSOL",
-      "url": "https://docs.alliancecan.ca/wiki/COMSOL",
-      "category": "General",
-      "last_modified": "2026-02-17T08:09:02Z",
-      "file_path": "docs/pages/General/COMSOL.md",
-      "slug": "COMSOL"
-    },
-    {
-      "page_id": 29471,
-      "title": "Apply for a CCDB account",
-      "url": "https://docs.alliancecan.ca/wiki/Apply_for_a_CCDB_account",
-      "category": "General",
-      "last_modified": "2026-02-06T19:28:03Z",
-      "file_path": "docs/pages/General/Apply_for_a_CCDB_account.md",
-      "slug": "Apply_for_a_CCDB_account"
-    },
-    {
-      "page_id": 1952,
-      "title": "Running jobs",
-      "url": "https://docs.alliancecan.ca/wiki/Running_jobs",
-      "category": "General",
-      "last_modified": "2026-02-05T21:06:04Z",
-      "file_path": "docs/pages/General/Running_jobs.md",
-      "slug": "Running_jobs"
-    },
-    {
-      "page_id": 1881,
-      "title": "GROMACS",
-      "url": "https://docs.alliancecan.ca/wiki/GROMACS",
-      "category": "General",
-      "last_modified": "2026-02-11T19:10:43Z",
-      "file_path": "docs/pages/General/GROMACS.md",
-      "slug": "GROMACS"
-    },
-    {
-      "page_id": 128,
-      "title": "Cloud resources",
-      "url": "https://docs.alliancecan.ca/wiki/Cloud_resources",
-      "category": "General",
-      "last_modified": "2026-02-23T19:12:43Z",
-      "file_path": "docs/pages/General/Cloud_resources.md",
-      "slug": "Cloud_resources"
-    },
-    {
       "page_id": 32466,
       "title": "How to obtain the list of users in a PAICE tier",
       "url": "https://docs.alliancecan.ca/wiki/How_to_obtain_the_list_of_users_in_a_PAICE_tier",
@@ -3979,42 +3754,6 @@
       "last_modified": "2026-02-20T12:12:32Z",
       "file_path": "docs/pages/User Guide/How_to_obtain_the_list_of_users_in_a_PAICE_tier.md",
       "slug": "How_to_obtain_the_list_of_users_in_a_PAICE_tier"
-    },
-    {
-      "page_id": 15593,
-      "title": "QuantumATK",
-      "url": "https://docs.alliancecan.ca/wiki/QuantumATK",
-      "category": "General",
-      "last_modified": "2026-02-24T18:35:42Z",
-      "file_path": "docs/pages/General/QuantumATK.md",
-      "slug": "QuantumATK"
-    },
-    {
-      "page_id": 9826,
-      "title": "XGBoost",
-      "url": "https://docs.alliancecan.ca/wiki/XGBoost",
-      "category": "General",
-      "last_modified": "2026-03-05T22:24:56Z",
-      "file_path": "docs/pages/General/XGBoost.md",
-      "slug": "XGBoost"
-    },
-    {
-      "page_id": 19215,
-      "title": "OpenMM",
-      "url": "https://docs.alliancecan.ca/wiki/OpenMM",
-      "category": "General",
-      "last_modified": "2026-03-09T21:46:17Z",
-      "file_path": "docs/pages/General/OpenMM.md",
-      "slug": "OpenMM"
-    },
-    {
-      "page_id": 16662,
-      "title": "Multifactor authentication",
-      "url": "https://docs.alliancecan.ca/wiki/Multifactor_authentication",
-      "category": "General",
-      "last_modified": "2026-03-06T22:47:49Z",
-      "file_path": "docs/pages/General/Multifactor_authentication.md",
-      "slug": "Multifactor_authentication"
     },
     {
       "page_id": 32690,
@@ -4044,33 +3783,6 @@
       "slug": "Data_management_at_Trillium"
     },
     {
-      "page_id": 63,
-      "title": "SSH",
-      "url": "https://docs.alliancecan.ca/wiki/SSH",
-      "category": "General",
-      "last_modified": "2026-03-27T18:18:00Z",
-      "file_path": "docs/pages/General/SSH.md",
-      "slug": "SSH"
-    },
-    {
-      "page_id": 32846,
-      "title": "Advanced Job Submission/en",
-      "url": "https://docs.alliancecan.ca/wiki/Advanced_Job_Submission/en",
-      "category": "General",
-      "last_modified": "2026-04-13T17:26:02Z",
-      "file_path": "docs/pages/General/Advanced_Job_Submission.md",
-      "slug": "Advanced_Job_Submission"
-    },
-    {
-      "page_id": 9230,
-      "title": "Arbutus Migration Guide",
-      "url": "https://docs.alliancecan.ca/wiki/Arbutus_Migration_Guide",
-      "category": "User Guide",
-      "last_modified": "2026-06-19T18:39:02Z",
-      "file_path": "docs/pages/User Guide/Arbutus_Migration_Guide.md",
-      "slug": "Arbutus_Migration_Guide"
-    },
-    {
       "page_id": 32978,
       "title": "Scheduling policy updates/en",
       "url": "https://docs.alliancecan.ca/wiki/Scheduling_policy_updates/en",
@@ -4078,33 +3790,6 @@
       "last_modified": "2026-04-30T16:36:23Z",
       "file_path": "docs/pages/General/Scheduling_policy_updates.md",
       "slug": "Scheduling_policy_updates"
-    },
-    {
-      "page_id": 26110,
-      "title": "Multi-Instance GPU",
-      "url": "https://docs.alliancecan.ca/wiki/Multi-Instance_GPU",
-      "category": "General",
-      "last_modified": "2026-04-24T16:32:16Z",
-      "file_path": "docs/pages/General/Multi-Instance_GPU.md",
-      "slug": "Multi-Instance_GPU"
-    },
-    {
-      "page_id": 16064,
-      "title": "CVMFS",
-      "url": "https://docs.alliancecan.ca/wiki/CVMFS",
-      "category": "General",
-      "last_modified": "2026-05-18T15:25:44Z",
-      "file_path": "docs/pages/General/CVMFS.md",
-      "slug": "CVMFS"
-    },
-    {
-      "page_id": 25819,
-      "title": "Qiskit",
-      "url": "https://docs.alliancecan.ca/wiki/Qiskit",
-      "category": "General",
-      "last_modified": "2026-05-25T19:46:51Z",
-      "file_path": "docs/pages/General/Qiskit.md",
-      "slug": "Qiskit"
     },
     {
       "page_id": 33374,
@@ -4116,42 +3801,6 @@
       "slug": "Metrix_en-ca"
     },
     {
-      "page_id": 26935,
-      "title": "Fir",
-      "url": "https://docs.alliancecan.ca/wiki/Fir",
-      "category": "General",
-      "last_modified": "2026-07-03T12:45:22Z",
-      "file_path": "docs/pages/General/Fir.md",
-      "slug": "Fir"
-    },
-    {
-      "page_id": 33896,
-      "title": "Graphical use of Ansys",
-      "url": "https://docs.alliancecan.ca/wiki/Graphical_use_of_Ansys",
-      "category": "General",
-      "last_modified": "2026-08-14T18:16:43Z",
-      "file_path": "docs/pages/General/Graphical_use_of_Ansys.md",
-      "slug": "Graphical_use_of_Ansys"
-    },
-    {
-      "page_id": 34444,
-      "title": "Ansys/en",
-      "url": "https://docs.alliancecan.ca/wiki/Ansys/en",
-      "category": "General",
-      "last_modified": "2026-08-14T18:30:01Z",
-      "file_path": "docs/pages/General/Ansys.md",
-      "slug": "Ansys"
-    },
-    {
-      "page_id": 34366,
-      "title": "Cluster batch job submission with Ansys/en",
-      "url": "https://docs.alliancecan.ca/wiki/Cluster_batch_job_submission_with_Ansys/en",
-      "category": "General",
-      "last_modified": "2026-08-14T18:24:46Z",
-      "file_path": "docs/pages/General/Cluster_batch_job_submission_with_Ansys.md",
-      "slug": "Cluster_batch_job_submission_with_Ansys"
-    },
-    {
       "page_id": 34278,
       "title": "Graphical use of Ansys/en",
       "url": "https://docs.alliancecan.ca/wiki/Graphical_use_of_Ansys/en",
@@ -4161,67 +3810,13 @@
       "slug": "Graphical_use_of_Ansys"
     },
     {
-      "page_id": 34614,
-      "title": "Firedrake/en",
-      "url": "https://docs.alliancecan.ca/wiki/Firedrake/en",
+      "page_id": 34366,
+      "title": "Cluster batch job submission with Ansys/en",
+      "url": "https://docs.alliancecan.ca/wiki/Cluster_batch_job_submission_with_Ansys/en",
       "category": "General",
-      "last_modified": "2026-08-24T16:29:19Z",
-      "file_path": "docs/pages/General/Firedrake.md",
-      "slug": "Firedrake"
-    },
-    {
-      "page_id": 29481,
-      "title": "RAC available resources",
-      "url": "https://docs.alliancecan.ca/wiki/RAC_available_resources",
-      "category": "General",
-      "last_modified": "2026-08-26T12:52:58Z",
-      "file_path": "docs/pages/General/RAC_available_resources.md",
-      "slug": "RAC_available_resources"
-    },
-    {
-      "page_id": 29477,
-      "title": "Resource Allocation Competition",
-      "url": "https://docs.alliancecan.ca/wiki/Resource_Allocation_Competition",
-      "category": "General",
-      "last_modified": "2026-09-01T15:39:54Z",
-      "file_path": "docs/pages/General/Resource_Allocation_Competition.md",
-      "slug": "Resource_Allocation_Competition"
-    },
-    {
-      "page_id": 11068,
-      "title": "Accessing CVMFS",
-      "url": "https://docs.alliancecan.ca/wiki/Accessing_CVMFS",
-      "category": "General",
-      "last_modified": "2026-09-03T14:39:07Z",
-      "file_path": "docs/pages/General/Accessing_CVMFS.md",
-      "slug": "Accessing_CVMFS"
-    },
-    {
-      "page_id": 9026,
-      "title": "Cloud RAS Allocations",
-      "url": "https://docs.alliancecan.ca/wiki/Cloud_RAS_Allocations",
-      "category": "General",
-      "last_modified": "2026-08-24T16:20:04Z",
-      "file_path": "docs/pages/General/Cloud_RAS_Allocations.md",
-      "slug": "Cloud_RAS_Allocations"
-    },
-    {
-      "page_id": 4567,
-      "title": "ORCA",
-      "url": "https://docs.alliancecan.ca/wiki/ORCA",
-      "category": "General",
-      "last_modified": "2026-09-03T14:39:46Z",
-      "file_path": "docs/pages/General/ORCA.md",
-      "slug": "ORCA"
-    },
-    {
-      "page_id": 29480,
-      "title": "RPP Annual Progress Report Guidelines",
-      "url": "https://docs.alliancecan.ca/wiki/RPP_Annual_Progress_Report_Guidelines",
-      "category": "User Guide",
-      "last_modified": "2026-09-01T10:57:48Z",
-      "file_path": "docs/pages/User Guide/RPP_Annual_Progress_Report_Guidelines.md",
-      "slug": "RPP_Annual_Progress_Report_Guidelines"
+      "last_modified": "2026-08-14T18:24:46Z",
+      "file_path": "docs/pages/General/Cluster_batch_job_submission_with_Ansys.md",
+      "slug": "Cluster_batch_job_submission_with_Ansys"
     },
     {
       "page_id": 34831,
@@ -4260,24 +3855,6 @@
       "slug": "Utiliser_les_agents_IA"
     },
     {
-      "page_id": 27437,
-      "title": "Nibi",
-      "url": "https://docs.alliancecan.ca/wiki/Nibi",
-      "category": "General",
-      "last_modified": "2026-09-03T19:19:44Z",
-      "file_path": "docs/pages/General/Nibi.md",
-      "slug": "Nibi"
-    },
-    {
-      "page_id": 3529,
-      "title": "VASP",
-      "url": "https://docs.alliancecan.ca/wiki/VASP",
-      "category": "General",
-      "last_modified": "2026-10-02T13:54:12Z",
-      "file_path": "docs/pages/General/VASP.md",
-      "slug": "VASP"
-    },
-    {
       "page_id": 35052,
       "title": "Rocky",
       "url": "https://docs.alliancecan.ca/wiki/Rocky",
@@ -4287,11 +3864,11 @@
       "slug": "Rocky"
     },
     {
-      "page_id": 35053,
-      "title": "Accessing the PAICE clusters",
-      "url": "https://docs.alliancecan.ca/wiki/Accessing_the_PAICE_clusters",
+      "page_id": 35190,
+      "title": "Accessing the PAICE clusters/en",
+      "url": "https://docs.alliancecan.ca/wiki/Accessing_the_PAICE_clusters/en",
       "category": "General",
-      "last_modified": "2026-10-09T15:37:47Z",
+      "last_modified": "2026-11-20T19:05:38Z",
       "file_path": "docs/pages/General/Accessing_the_PAICE_clusters.md",
       "slug": "Accessing_the_PAICE_clusters"
     },
@@ -4303,51 +3880,6 @@
       "last_modified": "2026-10-23T15:00:36Z",
       "file_path": "docs/pages/General/GRRM.md",
       "slug": "GRRM"
-    },
-    {
-      "page_id": 13658,
-      "title": "Using cloud vGPUs",
-      "url": "https://docs.alliancecan.ca/wiki/Using_cloud_vGPUs",
-      "category": "General",
-      "last_modified": "2026-10-23T19:12:29Z",
-      "file_path": "docs/pages/General/Using_cloud_vGPUs.md",
-      "slug": "Using_cloud_vGPUs"
-    },
-    {
-      "page_id": 23143,
-      "title": "Mist",
-      "url": "https://docs.alliancecan.ca/wiki/Mist",
-      "category": "General",
-      "last_modified": "2026-11-08T18:12:38Z",
-      "file_path": "docs/pages/General/Mist.md",
-      "slug": "Mist"
-    },
-    {
-      "page_id": 4785,
-      "title": "SSH tunnelling",
-      "url": "https://docs.alliancecan.ca/wiki/SSH_tunnelling",
-      "category": "General",
-      "last_modified": "2026-11-09T18:38:37Z",
-      "file_path": "docs/pages/General/SSH_tunnelling.md",
-      "slug": "SSH_tunnelling"
-    },
-    {
-      "page_id": 27762,
-      "title": "Killarney",
-      "url": "https://docs.alliancecan.ca/wiki/Killarney",
-      "category": "General",
-      "last_modified": "2026-11-09T20:12:50Z",
-      "file_path": "docs/pages/General/Killarney.md",
-      "slug": "Killarney"
-    },
-    {
-      "page_id": 35190,
-      "title": "Accessing the PAICE clusters/en",
-      "url": "https://docs.alliancecan.ca/wiki/Accessing_the_PAICE_clusters/en",
-      "category": "General",
-      "last_modified": "2026-11-20T19:05:38Z",
-      "file_path": "docs/pages/General/Accessing_the_PAICE_clusters.md",
-      "slug": "Accessing_the_PAICE_clusters"
     },
     {
       "page_id": 35208,
@@ -4402,6 +3934,15 @@
       "last_modified": "2026-11-25T04:14:41Z",
       "file_path": "docs/pages/General/SubatomicPhysics_updated.md",
       "slug": "SubatomicPhysics_updated"
+    },
+    {
+      "page_id": 35458,
+      "title": "Nextcloud Colibri",
+      "url": "https://docs.alliancecan.ca/wiki/Nextcloud_Colibri/en",
+      "category": "General",
+      "last_modified": "2026-12-10T13:04:00Z",
+      "file_path": "docs/pages/General/Nextcloud_Colibri.md",
+      "slug": "Nextcloud_Colibri"
     }
   ]
 }

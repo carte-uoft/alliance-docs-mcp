@@ -2,7 +2,7 @@
 title: "GROMACS/en"
 url: "https://docs.alliancecan.ca/wiki/GROMACS/en"
 category: "General"
-last_modified: "2026-10-14T18:41:26Z"
+last_modified: "2026-12-09T19:21:24Z"
 page_id: 4167
 display_title: "GROMACS"
 ---
@@ -48,6 +48,9 @@ This section summarizes configuration details.
 == Environment modules ==
 
 The following versions have been installed:
+
+GROMACS version	modules for running on CPUs                         	modules for running on GPUs (CUDA)                            	Notes
+gromacs/2026.4 	StdEnv/2026 gcc/15.3.0 openmpi/5.0.10 gromacs/2026.4	StdEnv/2026 gcc/15.3.0 openmpi/5.0.10 cuda/13.3 gromacs/2026.4	with gmxapi for Python 3.15
 
 GROMACS version	modules for running on CPUs                         	modules for running on GPUs (CUDA)                             	Notes
 gromacs/2026.1 	StdEnv/2023  gcc/12.3  openmpi/4.1.5  gromacs/2026.1	StdEnv/2023 gcc/12.3  openmpi/4.1.5  cuda/12.6  gromacs/2026.1 	GCC, FlexiBLAS & FFTW
@@ -528,16 +531,11 @@ gmx_MMPBSA needs to be installed in a permanent directory if you intend to use i
 
 ==== Installing for gromacs/2024 (StdEnv/2023) ====
 
-1.6.3
-}}
-
 Testing.
 
 ==== Installing for gromacs/2021 (StdEnv/2020) ====
 
 1. Load required modules and create the virtualenv
-1.22.2 seaborn0.13.1 gmx_MMPBSA1.5.0.3 ParmEd3.4.4
-}}
 
 2. The Qt/PyQt module needs to be loaded after the virtualenv is ready:
 
