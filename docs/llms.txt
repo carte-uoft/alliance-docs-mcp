@@ -1,5 +1,5 @@
 # Alliance Documentation - Page Directory
-# Generated: 2026-12-13T20:33:41.394680+00:00
+# Generated: 2026-12-20T11:20:36.567344+00:00
 # Total pages: 438
 
 - A tutorial on 'tar' (User Guide): https://docs.alliancecan.ca/wiki/A_tutorial_on_%27tar%27/en
@@ -26,7 +26,7 @@
 - Advanced MPI scheduling (General): https://docs.alliancecan.ca/wiki/Advanced_MPI_scheduling/en
 - AiiDA (General): https://docs.alliancecan.ca/wiki/AiiDA
 - Alliance CCV submission guide (User Guide): https://docs.alliancecan.ca/wiki/Alliance_CCV_submission_guide/en
-- Allocations and compute scheduling/en (General): https://docs.alliancecan.ca/wiki/Allocations_and_compute_scheduling/en
+- Allocations and compute scheduling (General): https://docs.alliancecan.ca/wiki/Allocations_and_compute_scheduling/en
 - AlphaFold2 (General): https://docs.alliancecan.ca/wiki/AlphaFold2/en
 - AlphaFold3/en (General): https://docs.alliancecan.ca/wiki/AlphaFold3/en
 - Altair FEKO (General): https://docs.alliancecan.ca/wiki/Altair_FEKO/en
@@ -69,7 +69,7 @@
 - CESM (General): https://docs.alliancecan.ca/wiki/CESM
 - CFOUR (General): https://docs.alliancecan.ca/wiki/CFOUR/en
 - CMake (General): https://docs.alliancecan.ca/wiki/CMake/en
-- COMSOL/en (General): https://docs.alliancecan.ca/wiki/COMSOL/en
+- COMSOL (General): https://docs.alliancecan.ca/wiki/COMSOL/en
 - COVID19 related requests (General): https://docs.alliancecan.ca/wiki/COVID19_related_requests/en
 - CP2K (General): https://docs.alliancecan.ca/wiki/CP2K/en
 - CPLEX (General): https://docs.alliancecan.ca/wiki/CPLEX/en
@@ -339,9 +339,9 @@
 - SSH/en (General): https://docs.alliancecan.ca/wiki/SSH/en
 - Samtools (General): https://docs.alliancecan.ca/wiki/Samtools/en
 - Scalability (General): https://docs.alliancecan.ca/wiki/Scalability/en
-- Scheduling policy updates/en (General): https://docs.alliancecan.ca/wiki/Scheduling_policy_updates/en
+- Scheduling policy updates (General): https://docs.alliancecan.ca/wiki/Scheduling_policy_updates/en
 - SciNet Chatbot (General): https://docs.alliancecan.ca/wiki/SciNet_Chatbot
-- SciNet MCP servers (General): https://docs.alliancecan.ca/wiki/SciNet_MCP_servers
+- SciNet MCP servers (General): https://docs.alliancecan.ca/wiki/SciNet_MCP_servers/en
 - Scratch purging policy/en (General): https://docs.alliancecan.ca/wiki/Scratch_purging_policy/en
 - Securing your account (General): https://docs.alliancecan.ca/wiki/Securing_your_account/en
 - Security considerations when running a VM (General): https://docs.alliancecan.ca/wiki/Security_considerations_when_running_a_VM/en
@@ -386,15 +386,15 @@
 - Transferring files with Aspera Connect/ascp (General): https://docs.alliancecan.ca/wiki/Transferring_files_with_Aspera_Connect/ascp/en
 - Transition from Niagara to Trillium (General): https://docs.alliancecan.ca/wiki/Transition_from_Niagara_to_Trillium/en
 - Transpileur quantique (General): https://docs.alliancecan.ca/wiki/Transpileur_quantique/en
-- Trillium Open OnDemand Quickstart/en (General): https://docs.alliancecan.ca/wiki/Trillium_Open_OnDemand_Quickstart/en
-- Trillium Quickstart/en (General): https://docs.alliancecan.ca/wiki/Trillium_Quickstart/en
+- Trillium Open OnDemand Quickstart (General): https://docs.alliancecan.ca/wiki/Trillium_Open_OnDemand_Quickstart/en
+- Trillium Quickstart (General): https://docs.alliancecan.ca/wiki/Trillium_Quickstart/en
 - Trillium/en (General): https://docs.alliancecan.ca/wiki/Trillium/en
 - Tuning Lustre (General): https://docs.alliancecan.ca/wiki/Tuning_Lustre/en
 - Tutoriel Apprentissage machine (General): https://docs.alliancecan.ca/wiki/Tutoriel_Apprentissage_machine/en
 - User roles to access resources and services of the Alliance Federation/en (User Guide): https://docs.alliancecan.ca/wiki/User_roles_to_access_resources_and_services_of_the_Alliance_Federation/en
 - Using AI Agents (General): https://docs.alliancecan.ca/wiki/Using_AI_Agents
 - Using Conda in Apptainer/en (General): https://docs.alliancecan.ca/wiki/Using_Conda_in_Apptainer/en
-- Using GPUs with Slurm/en (General): https://docs.alliancecan.ca/wiki/Using_GPUs_with_Slurm/en
+- Using GPUs with Slurm (General): https://docs.alliancecan.ca/wiki/Using_GPUs_with_Slurm/en
 - Using Nix (General): https://docs.alliancecan.ca/wiki/Using_Nix
 - Using Nix: nix-env (Using Nix): https://docs.alliancecan.ca/wiki/Using_Nix:_nix-env
 - Using SSH keys in Linux (General): https://docs.alliancecan.ca/wiki/Using_SSH_keys_in_Linux/en
@@ -409,7 +409,7 @@
 - Utiliser des modules (General): https://docs.alliancecan.ca/wiki/Utiliser_des_modules/en
 - Utiliser les agents IA (General): https://docs.alliancecan.ca/wiki/Utiliser_les_agents_IA
 - Uv (General): https://docs.alliancecan.ca/wiki/Uv/en
-- VASP/en (General): https://docs.alliancecan.ca/wiki/VASP/en
+- VASP (General): https://docs.alliancecan.ca/wiki/VASP/en
 - VLLM (General): https://docs.alliancecan.ca/wiki/VLLM
 - VM Best Practices (General): https://docs.alliancecan.ca/wiki/VM_Best_Practices/en
 - VM recovery via cloud console (General): https://docs.alliancecan.ca/wiki/VM_recovery_via_cloud_console/en

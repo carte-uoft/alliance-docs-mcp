@@ -1,9 +1,9 @@
 ---
-title: "Arbutus/en"
-url: "https://docs.alliancecan.ca/wiki/Arbutus/en"
+title: "Arbutus"
+url: "https://docs.alliancecan.ca/wiki/Arbutus"
 category: "General"
-last_modified: "2026-10-09T17:22:16Z"
-page_id: 27302
+last_modified: "2026-12-18T16:19:41Z"
+page_id: 4325
 display_title: "Arbutus"
 ---
 
@@ -15,9 +15,9 @@ Object Storage (S3 or Swift): https://object-arbutus.alliancecan.ca/:/
 Arbutus is an Infrastructure-as-a-Service cloud hosted at the University of Victoria.
 
 ==Storage==
-7 PB of Volume and Snapshot Ceph storage.
-26 PB of Object/Shared Filesystem Ceph storage.
-3 PB of NVMe Volume and Snapshot Ceph storage.
+4.5 PB of Volume and Snapshot Ceph storage.
+17 PB of Object/Shared Filesystem Ceph storage.
+1 PB of NVMe Volume and Snapshot Ceph storage.
 
 ==Node characteristics==
 

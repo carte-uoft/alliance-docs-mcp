@@ -2,7 +2,7 @@
 title: "Trillium Open OnDemand Quickstart/en"
 url: "https://docs.alliancecan.ca/wiki/Trillium_Open_OnDemand_Quickstart/en"
 category: "General"
-last_modified: "2026-11-17T20:58:02Z"
+last_modified: "2026-12-17T22:06:43Z"
 page_id: 32168
 display_title: "Trillium Open OnDemand Quickstart"
 ---
@@ -81,6 +81,7 @@ We currently support the following applications:
 * SAS4
 * Stata4
 * Open Composer
+* LibreChat
 
 If you would like an application installed please email us at support@scinet.utoronto.ca.
 
@@ -115,6 +116,34 @@ For earlier versions of the code-server from before November 2026, if you wanted
 
 * Add the following command to your ~/.bashrc file: export CODESERVER_EXTENSIONS_DIR=$HOME/.local/share/code-server/extensions
 * Start a new VS Code interactive session and you will be able to install your own extensions.
+
+==LibreChat (coming soon...)==
+
+LibreChat is a browser-based AI assistant that uses SciNet's AI inference service. The official LibreChat documentation can be found here.
+
+Each session has a private sandbox at /scratch//librechat-workspace, also shown on the session card. Put any files you want the assistant to read or change in that directory; your files outside it are not exposed to the assistant.
+
+Two tools are enabled by default and can be turned off (or on) from the + menu in the chat box:
+* Sandbox files — read and write files in the sandbox.
+* Run commands — run commands in the sandbox. The compilers (gcc, g++), make, git and common utilities are available; shell and interpreter names (Python, bash) are rejected. Use the compilers to build and run code.
+
+LibreChat can:
+* Chat with SciNet AI in your browser. Inference runs on SciNet's AI service, so the session needs no GPU or local model.
+* Read and write files in the session sandbox.
+* Build and run code in the sandbox: e.g. gcc, g++, make, git and common command-line tools are available.
+* Read the software stack under /cvmfs/.
+
+LibreChat cannot:
+* Run Python, shells or other interpreters through the command tool; those names are rejected by design.
+* See or change your other files outside the sandbox, including the rest of scratch, home and project space.
+* Submit or manage Slurm jobs. It can suggest commands for you to run, but it cannot call sbatch, srun or squeue.
+* Search the web with a built-in tool: there is no web search or browsing integration at this time.
+
+=== Permissions ===
+
+The assistant acts with your permissions. Its tools are scoped to your account, it cannot do anything you cannot do yourself.
+
+Prompts, and any sandbox files the assistant reads, are sent to SciNet's AI service. Do not put sensitive data in the chat or in the sandbox.
 
 =Running an application GUI=
 

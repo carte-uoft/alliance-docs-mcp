@@ -2,7 +2,7 @@
 title: "Using GPUs with Slurm/en"
 url: "https://docs.alliancecan.ca/wiki/Using_GPUs_with_Slurm/en"
 category: "General"
-last_modified: "2026-03-27T18:18:21Z"
+last_modified: "2026-12-15T16:07:29Z"
 page_id: 4369
 display_title: "Using GPUs with Slurm"
 ---
@@ -31,9 +31,9 @@ The following table summarizes the available GPU models and their corresponding 
 
 Cluster  	GPU model   	MIG	Model specifiersfor Slurm    	Synonyms for Slurm
 Fir      	H100-80gb   	   	h100
-Fir      	H100-80gb   	1/8	nvidia_h100_80gb_hbm3_1g.10gb
-Fir      	H100-80gb   	2/8	nvidia_h100_80gb_hbm3_2g.20gb
-Fir      	H100-80gb   	3/8	nvidia_h100_80gb_hbm3_3g.40gb
+Fir      	H100-80gb   	1/8	nvidia_h100_80gb_hbm3_1g.10gb	h100_1g.10gb h100_1.10 h100_10gb
+Fir      	H100-80gb   	2/8	nvidia_h100_80gb_hbm3_2g.20gb	h100_2g.20gb h100_2.20 h100_20gb
+Fir      	H100-80gb   	3/8	nvidia_h100_80gb_hbm3_3g.40gb	h100_3g.40gb h100_3.40 h100_40gb
 Narval   	A100-40gb   	   	a100
 Narval   	A100-40gb   	1/8	a100_1g.5gb
 Narval   	A100-40gb   	2/8	a100_2g.10gb
@@ -58,8 +58,6 @@ Vulcan
 
 GPU model specifiers (including MIG specifiers) available on any given cluster can be obtained from Slurm with the following command.
 This may be useful if the table above has not been updated with the latest changes.
-
-grep gpused 's/gpu://g'sed 's/),/\n/g'cut -d: -f1sortuniq}}
 
 There are short synonyms available for some of the MIG specifiers at certain sites; this command will not provide those synonyms.
 Also, the presence of a GPU model does not guarantee that you will be able to use one of the corresponding specifiers in your jobs; there may be
@@ -124,10 +122,7 @@ With this method, you can run multiple tasks in one submission. The -j4 paramete
 On Narval and Rorqual, profiling is possible but requires disabling the
 NVIDIA Data Center GPU Manager (DCGM). This must be done during job submission by setting the DISABLE_DCGM environment variable:
 
-1 salloc --accountdef-someuser --gpus-per-nodea100:1 --mem4000M --time03:00}}
-
 Then, in your interactive job, wait until DCGM is disabled on the node:
- grep 'Hostengine build info:')" ]; do  sleep 5; done}}
 
 Finally, launch your profiler. For more details on profilers, see Debugging and profiling.
 

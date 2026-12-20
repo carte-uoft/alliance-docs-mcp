@@ -1,9 +1,9 @@
 ---
-title: "COMSOL"
-url: "https://docs.alliancecan.ca/wiki/COMSOL"
+title: "COMSOL/en"
+url: "https://docs.alliancecan.ca/wiki/COMSOL/en"
 category: "General"
-last_modified: "2026-12-08T16:52:46Z"
-page_id: 5690
+last_modified: "2026-12-15T18:40:06Z"
+page_id: 6233
 display_title: "COMSOL"
 ---
 
@@ -44,7 +44,7 @@ If initial license checkout attempts fail, create a support case with CMC
 
 To determine the number of licenses checked out by your running comsol jobs it is necessary to query the licence server.  As described here this maybe done using the lmutil command.  However as this particular command is not installed with the COMSOL by default the following one-liner command maybe used instead.  To use it, simply copy/paste the following one-liner into your terminal window on a cluster login node and hit enter.  It will then read your ~/.licenses/comsol.lic to determine which COMSOL server you are using and may take ~30sec to return.  While it should work when run on any login node of Nibi, Narval, Rorqual or Trillium clusters for CMC license holders, it may or may not work with other institutional servers depending on how they are configured.
 
- touch ~/.licenses/ansys.lic; module load ansys; $EBROOTANSYS/v$(echo ${EBVERSIONANSYS:2:2}${EBVERSIONANSYS:5:1})/licensingclient/linx64/lmutil lmstat -c ~/.licenses/comsol.lic -a | sed '/^$/d' | egrep 'License|UP|$USER|Total of'  | grep -v 'Total of 0'; module unload ansys
+   touch ~/.licenses/ansys.lic; module load ansys; $EBROOTANSYS/v$(echo ${EBVERSIONANSYS:2:2}${EBVERSIONANSYS:5:1})/licensingclient/linx64/lmutil lmstat -c ~/.licenses/comsol.lic -a | sed '/^$/d' | egrep 'License|UP|$USER|Total of'  | grep -v 'Total of 0'; module unload ansys
 
 == Installed products ==
 

@@ -1,9 +1,9 @@
 ---
-title: "SciNet MCP servers"
-url: "https://docs.alliancecan.ca/wiki/SciNet_MCP_servers"
+title: "SciNet MCP servers/en"
+url: "https://docs.alliancecan.ca/wiki/SciNet_MCP_servers/en"
 category: "General"
-last_modified: "2026-11-24T16:43:30Z"
-page_id: 35207
+last_modified: "2026-12-16T16:38:51Z"
+page_id: 35359
 display_title: "SciNet MCP servers"
 ---
 
@@ -39,7 +39,7 @@ The MCP handshake and tool listing are public. Every tools/call requires a crede
 
 == Authentication ==
 
-Use a SciNet MCP API token. It is a self-contained credential in the form fmcpv1.*, bound to your Alliance username and to one server. Mint one token for each server you use.
+Use a SciNet MCP API token. It is a self-contained credential in the form fmcpv2.*, bound to your Alliance username and to one server. Mint one token for each server you use.
 
 The portal at token.scinet.utoronto.ca is a SciNet service. It issues tokens for these MCP servers only; it is not a general Alliance token service.
 

@@ -2,7 +2,7 @@
 title: "Allocations and compute scheduling/en"
 url: "https://docs.alliancecan.ca/wiki/Allocations_and_compute_scheduling/en"
 category: "General"
-last_modified: "2026-09-25T01:20:02Z"
+last_modified: "2026-12-17T22:07:05Z"
 page_id: 6419
 display_title: "Allocations and compute scheduling"
 ---
@@ -143,6 +143,7 @@ Rorqual 	H100-1g.10gb     	1.74       	2.3 cores, 17.7 GB	2 cores, 15 GB
 Rorqual 	H100-2g.20gb     	3.48       	4.5 cores, 35.4 GB	4 cores, 31 GB
 Rorqual 	H100-3g.40gb     	6.1        	8 cores, 62.2 GB  	8 cores, 62 GB
 Trillium	H100-80gb        	12.2       	24 cores, 188 GB  	24 cores, 188 GB
+Trillium	B200-180gb       	21.0       	12 cores, 250 GB  	12 cores, 250 GB
 
 Note: While the scheduler will compute the priority based on the usage calculated with the above bundles, users requesting multiple GPUs per node also have to take into account the physical ratios.
 
@@ -197,33 +198,23 @@ If you set Include Running jobs to No, the figure shows only data from records o
 
 When displaying the running total of the usage for a single account along with the Allocation target the usage histogram displays how an account deviates from its target share over the period displayed. The values in this view are the cumulative sum across days from "total" summation view for both the usage and allocation target. When an account is submitting jobs that request more than the account’s target share, it is expected that the usage cumulative sum will oscillate above and below the target share cumulative sum if the scheduler is managing fair share properly. Because the scheduler uses a decay period for the impact of past usage, a good interval to use to inspect the scheduler’s performance in maintaining the account's fair share is to display the past 30 days.
 
+==Account usage since the beginning of the RAC year==
+
+When displaying the running total, the last point on the Average line represents the total account usage since the selected Start date. Therefore, to get the account usage since the beginning of the RAC year:
+
+* Set the Start date to the most recent April 1st.
+* Hover your mouse pointer over the rightmost point on the Average line.
+** Note: if the red line hides the Average line (in black), you may disable the SLURM RawShares line by clicking on its item in the legend.
+* The displayed value is in CPU-core-days or RGU-days units. To convert this value into core-years or RGU-years, simply divide it by 365.25.
+** For example: 52245 core-days / 365.25 days/year = 143 core-years.
+
+==Projected account usage at the end of the RAC year==
+
+The projected usage given by CCDB is simply the average usage since April 1st of the current RAC year. In the Slurm portal, the average usage can be inspected with the Summation parameter set to Total. Hovering the Average line will then display the average usage for the selected time period, which can be set from April 1st to today.
+
+* In the example of the previous section, the total usage was 143 core-years after 8 months and 1 day (because the Start and End dates are inclusive).
+* We could calculate the projected usage for 12 months, but we would obtain the same value displayed by the Average line, which is 213 core-days per day, or 213 core-years for the whole year.
+
 =Viewing resource usage in CCDB=
 
-Information on the usage of compute resources by your groups can be found by logging into the CCDB and navigating to My Account > View Group Usage.
-
-CPU and GPU core year values are calculated based on the quantity of the resources allocated to jobs on the clusters. It is important to note that the values summarized in these pages do not represent core-equivalent measures such that, in the case of large memory jobs, the usage values will not match the cluster scheduler’s representation of the account usage.
-
-The first tab bar offers these options:
-: By Compute Resource: cluster on which jobs are submitted;
-: By Resource Allocation Project: projects to which jobs are submitted;
-: By Submitter: user that submits the jobs;
-: Storage usage is discussed in Storage and file management.
-
-==Usage by compute resource==
-
-This view shows the usage of compute resources per cluster used by groups owned by you or of which you are a member for the current allocation year starting April 1st. The tables contain the total usage to date as well as the projected usage to the end of the current allocation period.
-
-From the Extra Info column of the usage table Show monthly usage can be clicked to display a further breakdown of the usage by month for the specific cluster row in the table. By clicking Show submitter usage, a similar breakdown is displayed for the specific users submitting the jobs on the cluster.
-
-==Usage by resource allocation project==
-
-Under this tab, a third tag bar displays the RAPIs (Resource Allocation Project Identifiers) for the selected allocation year. The tables contain detailed information for each allocation project and the resources used by the projects on all of the clusters. The top of the page summarizes information such as the account name (e.g. def-, rrg- or rpp-*, etc.), the project title and ownership, as well as allocation and usage summaries.
-
-==GPU usage and Reference GPU Units (RGUs)==
-
-For resource allocation projects that have GPU usage, the table is broken down into usage on various GPU models and measured in RGUs.
-
-==Usage by submitter==
-
-Usage can also be displayed grouped by the users that submitted jobs from within the resource allocation projects (group accounts). The view shows the usage for each user aggregated across systems.
-Selecting from the list of users will display that user’s usage broken down by cluster. Like the group summaries, these user summaries can then be broken down monthly by clicking the Show monthly usage link of the Extra Info column of the CPU/GPU Usage (in core/GPU years) table for the specific Resource row.
+CCDB no longer provides the usage views formerly documented in this section. Use the Alliance usage portal instead; see Viewing resource usage in the portal above for a description of the interface.

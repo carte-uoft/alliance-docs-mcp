@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-13T20:33:41.389125+00:00",
+  "last_updated": "2026-12-20T11:20:36.562549+00:00",
   "total_pages": 438,
   "pages": [
     {
@@ -202,10 +202,10 @@
     },
     {
       "page_id": 6419,
-      "title": "Allocations and compute scheduling/en",
+      "title": "Allocations and compute scheduling",
       "url": "https://docs.alliancecan.ca/wiki/Allocations_and_compute_scheduling/en",
       "category": "General",
-      "last_modified": "2026-09-25T01:20:02Z",
+      "last_modified": "2026-12-17T22:07:05Z",
       "file_path": "docs/pages/General/Allocations_and_compute_scheduling.md",
       "slug": "Allocations_and_compute_scheduling"
     },
@@ -589,10 +589,10 @@
     },
     {
       "page_id": 6233,
-      "title": "COMSOL/en",
+      "title": "COMSOL",
       "url": "https://docs.alliancecan.ca/wiki/COMSOL/en",
       "category": "General",
-      "last_modified": "2026-11-05T20:04:50Z",
+      "last_modified": "2026-12-15T18:40:06Z",
       "file_path": "docs/pages/General/COMSOL.md",
       "slug": "COMSOL"
     },
@@ -1960,7 +1960,7 @@
       "title": "Modules avx2",
       "url": "https://docs.alliancecan.ca/wiki/Modules_avx2",
       "category": "General",
-      "last_modified": "2026-12-04T19:42:34Z",
+      "last_modified": "2026-12-20T04:53:55Z",
       "file_path": "docs/pages/General/Modules_avx2.md",
       "slug": "Modules_avx2"
     },
@@ -1969,7 +1969,7 @@
       "title": "Modules avx512",
       "url": "https://docs.alliancecan.ca/wiki/Modules_avx512",
       "category": "General",
-      "last_modified": "2026-12-04T19:42:18Z",
+      "last_modified": "2026-12-20T04:53:45Z",
       "file_path": "docs/pages/General/Modules_avx512.md",
       "slug": "Modules_avx512"
     },
@@ -3262,10 +3262,10 @@
     },
     {
       "page_id": 29436,
-      "title": "Trillium Quickstart/en",
+      "title": "Trillium Quickstart",
       "url": "https://docs.alliancecan.ca/wiki/Trillium_Quickstart/en",
       "category": "General",
-      "last_modified": "2026-12-01T16:03:48Z",
+      "last_modified": "2026-12-15T18:40:02Z",
       "file_path": "docs/pages/General/Trillium_Quickstart.md",
       "slug": "Trillium_Quickstart"
     },
@@ -3307,10 +3307,10 @@
     },
     {
       "page_id": 4369,
-      "title": "Using GPUs with Slurm/en",
+      "title": "Using GPUs with Slurm",
       "url": "https://docs.alliancecan.ca/wiki/Using_GPUs_with_Slurm/en",
       "category": "General",
-      "last_modified": "2026-03-27T18:18:21Z",
+      "last_modified": "2026-12-15T16:07:29Z",
       "file_path": "docs/pages/General/Using_GPUs_with_Slurm.md",
       "slug": "Using_GPUs_with_Slurm"
     },
@@ -3433,10 +3433,10 @@
     },
     {
       "page_id": 4649,
-      "title": "VASP/en",
+      "title": "VASP",
       "url": "https://docs.alliancecan.ca/wiki/VASP/en",
       "category": "General",
-      "last_modified": "2026-10-02T13:54:16Z",
+      "last_modified": "2026-12-16T00:38:44Z",
       "file_path": "docs/pages/General/VASP.md",
       "slug": "VASP"
     },
@@ -3739,10 +3739,10 @@
     },
     {
       "page_id": 32168,
-      "title": "Trillium Open OnDemand Quickstart/en",
+      "title": "Trillium Open OnDemand Quickstart",
       "url": "https://docs.alliancecan.ca/wiki/Trillium_Open_OnDemand_Quickstart/en",
       "category": "General",
-      "last_modified": "2026-11-17T20:58:02Z",
+      "last_modified": "2026-12-17T22:06:43Z",
       "file_path": "docs/pages/General/Trillium_Open_OnDemand_Quickstart.md",
       "slug": "Trillium_Open_OnDemand_Quickstart"
     },
@@ -3784,10 +3784,10 @@
     },
     {
       "page_id": 32978,
-      "title": "Scheduling policy updates/en",
+      "title": "Scheduling policy updates",
       "url": "https://docs.alliancecan.ca/wiki/Scheduling_policy_updates/en",
       "category": "General",
-      "last_modified": "2026-04-30T16:36:23Z",
+      "last_modified": "2026-12-16T21:48:01Z",
       "file_path": "docs/pages/General/Scheduling_policy_updates.md",
       "slug": "Scheduling_policy_updates"
     },
@@ -3891,11 +3891,11 @@
       "slug": "AI_inference_services"
     },
     {
-      "page_id": 35207,
+      "page_id": 35359,
       "title": "SciNet MCP servers",
-      "url": "https://docs.alliancecan.ca/wiki/SciNet_MCP_servers",
+      "url": "https://docs.alliancecan.ca/wiki/SciNet_MCP_servers/en",
       "category": "General",
-      "last_modified": "2026-11-24T16:43:30Z",
+      "last_modified": "2026-12-16T16:38:51Z",
       "file_path": "docs/pages/General/SciNet_MCP_servers.md",
       "slug": "SciNet_MCP_servers"
     },

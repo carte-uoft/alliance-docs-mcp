@@ -2,7 +2,7 @@
 title: "VASP/en"
 url: "https://docs.alliancecan.ca/wiki/VASP/en"
 category: "General"
-last_modified: "2026-10-02T13:54:16Z"
+last_modified: "2026-12-16T00:38:44Z"
 page_id: 4649
 display_title: "VASP"
 ---
@@ -80,43 +80,34 @@ All pseudopotentials have been downloaded from the official VASP website and unt
 
 === Executable programs ===
 
-For VASP-4.6, executable files are:
-* vasp for standard NVT calculations with non gamma k points
-* vasp-gamma for standard NVT calculations with only gamma points
-* makeparam to estimate how much memory is required to run VASP for a particular cluster
-
-For VASP-5.4.1, 5.4.4 and 6.1.0 (without CUDA support), executable files are:
+For all version of VASP (with or without CUDA support), executable files are:
 * vasp_std for standard NVT calculations with non gamma k points
 * vasp_gam for standard NVT calculations with only gamma points
 * vasp_ncl for NPT calculations with non gamma k points
 
-For VASP-5.4.4 and 6.1.0 (with CUDA support), executable files are:
-* vasp_gpu for standard NVT calculations with gamma and non gamma k points
-* vasp_gpu_ncl for NPT calculations with gamma and non gamma k points
-
-Two extensions have also been incorporated:
+Two extensions have also been incorporated for all version of VASP without CUDA support:
 * Transition State Tools
 * VASPsol
 
 If you need a version of VASP that does not appear here, you can either build it yourself (see below) or  write to us and ask that it be built and installed.
 
-== Vasp-GPU ==
+== VASP GPU ==
 
-Vasp-GPU executable files run on both GPUs and CPUs of a node. Basically, calculation on a GPU is much more expensive than on a CPU, therefore we highly recommend to perform a benchmark using one or 2 GPUs to make sure they are getting a maximum performance from the GPU use. Fig.1 shows a benchmark of Si crystal which contains 256 Si-atoms in the simulation box. Blue, black and red lines show simulation time as a function of Number of CPU for GPU=0, 1, and 2 respectively. It shows the performance for GPU=1,2 and CPU=1 is more than 5 times better compared to GPU=0 and CPU=1. However, a comparison of calculations with GPU=1 and GPU=2 indicates that there is not much performance gain from GPU=1 to GPU=2. In fact, use for GPU=2 is around 50% in our monitoring system. Therefore we recommend users to first perform a benchmark like this for their own system to make sure they are not wasting any computer resources.
+VASP GPU executable files run on both GPUs and CPUs of a node. Basically, calculation on a GPU is much more expensive than on a CPU, therefore we highly recommend to perform a benchmark using one or 2 GPUs to make sure they are getting a maximum performance from the GPU use. Fig.1 shows a benchmark of Si crystal which contains 256 Si-atoms in the simulation box. Blue, black and red lines show simulation time as a function of Number of CPU for GPU=0, 1, and 2 respectively. It shows the performance for GPU=1,2 and CPU=1 is more than 5 times better compared to GPU=0 and CPU=1. However, a comparison of calculations with GPU=1 and GPU=2 indicates that there is not much performance gain from GPU=1 to GPU=2. In fact, use for GPU=2 is around 50% in our monitoring system. Therefore we recommend users to first perform a benchmark like this for their own system to make sure they are not wasting any computer resources.
 
 == Example of a VASP job script ==
 
 The following is a job script to run VASP in parallel using the Slurm job scheduler:
 
-*The above job script requests four CPU cores and 4096MB memory (4x1024MB).
+*The above job script requests four CPU cores and 4000MB memory (4x1000MB).
 * is a Slurm account name; see Accounts and projects to know what to enter there.
-* is the number for the VASP version you want to use: 4.6, 5.4.1, 5.4.4 or 6.1.0.
+* is the number for the VASP version you want to use: 5.4.4, 6.4.2, or 6.6.1.
 *Use module spider vasp/ to see how you can change this particular version.
 * is the name of the executable. Refer to section Executable programs above for the executables you can select for each version.
 
-*The above job script requests one CPU core and 1024MB memory.
-*The above job script requests one GPU type p100 which is only available on Cedar. For other clusters, please see the GPU types available.
-*The above job uses srun to run VASP.
+* The above job script requests one CPU core and 1024MB memory.
+* The above job script requests the smallest available GPU.  For a list of available models see Using GPUs with Slurm.
+* The above job uses srun to run VASP.
 
 VASP uses four input files named as INCAR, KPOINTS, POSCAR, POTCAR. It is best to prepare VASP input files in a separate directory for each job. To submit the job from that directory, use:
  sbatch vasp_job.sh

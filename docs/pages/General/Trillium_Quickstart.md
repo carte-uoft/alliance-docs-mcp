@@ -2,7 +2,7 @@
 title: "Trillium Quickstart/en"
 url: "https://docs.alliancecan.ca/wiki/Trillium_Quickstart/en"
 category: "General"
-last_modified: "2026-12-01T16:03:48Z"
+last_modified: "2026-12-15T18:40:02Z"
 page_id: 29436
 display_title: "Trillium Quickstart"
 ---
@@ -173,7 +173,7 @@ Before submitting your job to the cluster, it's important to test your code to e
 
 $ debugjob
 
-When run from a CPU login node, this command gives you an interactive shell on a CPU compute session for 1-hour. When running the debugjob command from the GPU login node, you get an interactive session with 1 GPU on a (shared) GPU compute node for one hour.  A few variations of this command that you can use to request more resources for an interactive session, are given in the next table. Note that the more resources you request, the shorter the allowed walltime is (this helps makes sure that interactive session almost always start right away).
+When run from a CPU login node, this command gives you an interactive shell on a CPU compute session for 1-hour. When running the debugjob command from the GPU login node, you get an interactive session with 1 GPU on a (shared) GPU compute node for one hour.  A few variations of this command that you can use to request more resources for an interactive session, are given in the next table. Note that the more resources you request, the shorter the allowed walltime is (this helps make sure that interactive session almost always start right away).
 
 debugjob takes a positional integer, which is a number of whole nodes, or a leading -g followed by a number of GPUs on the GPU subcluster.  On the CPU subcluster each node has 192 cores, so debugjob 2 requests two nodes and 384 cores; the maximum is four nodes, and the walltime is 60, 30, 20 and 15 minutes for one, two, three and four nodes.  On the GPU subcluster -g 1 is a quarter node (24 cores, 1 GPU), -g 4 is a whole 96-core node with 4 GPUs, and -g 8 is two nodes with 8 GPUs.  -g must be the first argument; debugjob 1 -g 4 is not a valid combined form.
 
